@@ -115,7 +115,7 @@ function renderWishlist() {
   let mb = document.getElementById('wishCountMobile');
   if (mb) mb.textContent = wishlist.length;
   if (!wishlist.length) { wrap.innerHTML = '<p class="wish-empty-msg">المفضلة فارغة</p>'; return; }
-  wrap.innerHTML = wishlist.map(p => `
+  wrap.innerHTML = wishlist.map(w => getProductById(w.id) || w).map(p => `
     <div class="wish-item">
       <img src="${imgUrl(p.imgId,'w120')}" alt="${p.name}" onerror="this.style.display='none'">
       <div style="flex:1">
