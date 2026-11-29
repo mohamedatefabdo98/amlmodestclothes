@@ -327,7 +327,7 @@ function buildNav() {
   document.getElementById('navPlaceholder').innerHTML = `
   <nav id="navbar">
     <a class="nav-logo" href="index.html">
-      <img src="https://drive.google.com/thumbnail?id=1NK3poi7l0jqFSfhk8sig490geYi3ak5J&sz=w60" alt="AML" style="height:36px;width:auto" onerror="this.style.display='none'">
+      <img src="https://drive.google.com/thumbnail?id=17BPc3cKKiJ9Y4uh-qiwml0-gxs0zascw&sz=w60" alt="AML" style="height:36px;width:auto" onerror="this.style.display='none'">
       <span class="nav-logo-text">AML <span>Modest</span></span>
     </a>
     <div class="nav-search">
@@ -437,11 +437,11 @@ function buildDrawers() {
           <p class="pay-info-title">متاح الدفع عبر</p>
           <div class="pay-methods">
             <div class="pay-method-item">
-              <img src="https://drive.google.com/thumbnail?id=1MZJ3dfE2Z4m4uGYLihmb1qbE0WgOtXPA&sz=w200" alt="انستا باي" onerror="this.style.display='none'">
+              <img src="https://drive.google.com/thumbnail?id=1wkR_HwU0cOA0OEAlNXssytpu-A40Sq5j&sz=w200" alt="انستا باي" onerror="this.style.display='none'">
               <span>انستا باي</span>
             </div>
             <div class="pay-method-item">
-              <img src="https://drive.google.com/thumbnail?id=1pt9FyWnqEjXlwRPl7-HC_JtOJgyfKeeU&sz=w200" alt="اورانج كاش" onerror="this.style.display='none'">
+              <img src="https://drive.google.com/thumbnail?id=1VhnylI8ztHS2ru6F65egRXowghg6cxMR&sz=w200" alt="اورانج كاش" onerror="this.style.display='none'">
               <span>اورانج كاش</span>
             </div>
           </div>
@@ -459,11 +459,11 @@ function buildDrawers() {
         <button class="back-btn" onclick="goStep1()">← رجوع</button>
         <p class="modal-title">اختاري طريقة الطلب</p>
         <button class="platform-btn wa" onclick="doCheckout('whatsapp')">
-          <img src="https://drive.google.com/thumbnail?id=1J-M5eYusdkO13sSjNn3l_cNwfzSMLOUF&sz=w60" alt="">
+          <img src="https://drive.google.com/thumbnail?id=1CUVWWrLXOMWuF7Vq48B0oDlt0f63EsVZ&sz=w60" alt="">
           <div><div class="platform-btn-label">الطلب عبر واتساب</div><div class="platform-btn-desc">سيتم تحويلك للواتساب بتفاصيل طلبك</div></div>
         </button>
         <button class="platform-btn ig" onclick="doCheckout('instagram')">
-          <img src="https://drive.google.com/thumbnail?id=1TDVY3iGAIlqFErhMLyP5zKw4k94P54gx&sz=w60" alt="">
+          <img src="https://drive.google.com/thumbnail?id=1tSXpS2t_dJIT6e0gkzq9y6cUJYQw3pFj&sz=w60" alt="">
           <div><div class="platform-btn-label">الطلب عبر انستجرام</div><div class="platform-btn-desc">سيتم نسخ طلبك تلقائياً لإرساله عبر DM</div></div>
         </button>
         <button class="cancel-btn" onclick="closeCheckout()">إلغاء</button>
@@ -493,7 +493,7 @@ function buildDrawers() {
       <p style="font-family:'El Messiri',sans-serif;font-size:1.15rem;color:var(--espresso);margin-bottom:6px">تم نسخ طلبك تلقائياً!</p>
       <p style="color:var(--muted);font-size:.87rem;line-height:1.6;margin-bottom:20px">ابعتيلنا الطلب عبر رسائل الانستجرام وسنتواصل معكِ فوراً</p>
       <a class="ig-go-btn" href="https://www.instagram.com/byaml_eg" target="_blank" onclick="document.getElementById('successIg').classList.remove('open')">
-        <img src="https://drive.google.com/thumbnail?id=1TDVY3iGAIlqFErhMLyP5zKw4k94P54gx&sz=w60" alt="">
+        <img src="https://drive.google.com/thumbnail?id=1tSXpS2t_dJIT6e0gkzq9y6cUJYQw3pFj&sz=w60" alt="">
         افتحي الرسائل وابعتيلنا الطلب
       </a>
       <button onclick="document.getElementById('successIg').classList.remove('open')" style="background:none;border:none;color:var(--muted);font-family:'Tajawal',sans-serif;font-size:.88rem;cursor:pointer;padding:6px">إغلاق</button>
