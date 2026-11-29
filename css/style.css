@@ -718,3 +718,19 @@ footer{background:#1A0F08;color:rgba(255,255,255,.35);text-align:center;padding:
   .social-btn{width:100%;max-width:270px}
   .about-section{padding:40px 16px}
 }
+
+/* ========== ADMIN ========== */
+.admin-btn{margin-top:14px;background:none;border:1px solid var(--gold);color:var(--gold);border-radius:30px;padding:7px 22px;font-family:'Tajawal',sans-serif;font-size:.85rem;cursor:pointer}
+#adminModal .next-btn{margin-bottom:10px;justify-content:center}
+.admin-list{display:flex;flex-direction:column;gap:8px;max-height:55vh;overflow-y:auto}
+.admin-item{display:flex;flex-shrink:0;align-items:center;gap:12px;background:var(--sand);border:none;border-radius:12px;padding:8px;cursor:pointer;text-align:right;font-family:'Tajawal',sans-serif;font-size:.95rem;color:var(--espresso)}
+.admin-item img{width:48px;height:64px;object-fit:cover;border-radius:8px;background:var(--sand2)}
+.admin-item small{display:block;color:var(--muted)}
+.admin-photos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.admin-photo{position:relative;text-align:center;font-size:.72rem;color:var(--muted)}
+.admin-photo img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:10px;background:var(--sand2)}
+.admin-photo-rm{position:absolute;top:4px;left:4px;width:24px;height:24px;border:none;border-radius:50%;background:#c0392b;color:white;cursor:pointer}
+.admin-photo-main{background:none;border:none;color:var(--latte);cursor:pointer;font-family:'Tajawal',sans-serif;font-size:.72rem}
+.detail-thumbs{display:flex;gap:8px;margin-top:10px;overflow-x:auto}
+.detail-thumbs img{width:64px;height:84px;flex-shrink:0;object-fit:cover;border-radius:10px;cursor:pointer;border:2px solid transparent}
+.detail-thumbs img.active{border-color:var(--espresso)}
