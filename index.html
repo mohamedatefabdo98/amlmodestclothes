@@ -123,12 +123,14 @@
     </a>
   </div>
 </section>
-<footer><p>AML Modest Clothes — جميع الحقوق محفوظة 2025</p></footer>
+<footer><p>AML Modest Clothes — جميع الحقوق محفوظة 2025</p><button type="button" class="admin-btn" id="adminBtn">Admin</button></footer>
 
 <!-- DRAWERS + MODALS + TOASTS (injected by cart.js) -->
 <div id="drawersPlaceholder"></div>
 
 <script src="js/products.js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
 <script src="js/cart.js"></script>
 <script>
 initPage();
@@ -151,10 +153,14 @@ function makeCard(p) {
   </div>`;
 }
 
+function renderShop() {
 document.getElementById('grid-winter').innerHTML = PRODUCTS.winter.map(makeCard).join('');
 document.getElementById('grid-summer').innerHTML = PRODUCTS.summer.map(makeCard).join('');
 const mixed = [PRODUCTS.winter[0], PRODUCTS.winter[1], PRODUCTS.summer[0], PRODUCTS.summer[1], PRODUCTS.summer[2]];
 document.getElementById('grid-mixed').innerHTML = mixed.map(makeCard).join('');
+}
+renderShop();
+syncProducts(() => { renderShop(); renderWishlist(); });
 
 function switchTab(id, btn) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
@@ -177,5 +183,6 @@ if (location.hash === '#social') {
   setTimeout(() => document.getElementById('social')?.scrollIntoView({behavior:'smooth'}), 200);
 }
 </script>
+<script src="js/admin.js"></script>
 </body>
 </html>

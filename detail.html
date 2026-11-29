@@ -18,7 +18,10 @@
 <div class="detail-page">
   <a class="detail-back" href="index.html">← العودة للمتجر</a>
   <div class="detail-body">
-    <div class="detail-img"><img id="d-img" src="" alt=""></div>
+    <div>
+      <div class="detail-img"><img id="d-img" src="" alt=""></div>
+      <div class="detail-thumbs" id="d-thumbs"></div>
+    </div>
     <div>
       <h1 class="detail-name" id="d-name"></h1>
       <p class="detail-price" id="d-price"></p>
@@ -49,6 +52,8 @@
 <div id="drawersPlaceholder"></div>
 
 <script src="js/products.js"></script>
+<script src="js/config.js"></script>
+<script src="js/store.js"></script>
 <script src="js/cart.js"></script>
 <script>
 initPage();
@@ -57,17 +62,35 @@ let curP = null;
 let selSize = '';
 
 // Load product from URL param
-(function() {
-  let params = new URLSearchParams(location.search);
-  let pid = params.get('id');
+const pid = new URLSearchParams(location.search).get('id');
+
+function showProduct() {
   let p = pid ? getProductById(pid) : null;
-  if (!p) { location.href = 'index.html'; return; }
+  if (!p) return false;
   curP = p;
   document.title = p.name + ' — AML Modest Clothes';
-  document.getElementById('d-img').src = imgUrl(p.imgId, 'w800');
+  let main = document.getElementById('d-img');
+  main.src = imgUrl(p.imgId, 'w800');
+  main.alt = p.name;
   document.getElementById('d-name').textContent = p.name;
   document.getElementById('d-price').textContent = p.price + ' جنيه';
-})();
+  let images = p.images || [p.imgId];
+  let thumbs = document.getElementById('d-thumbs');
+  thumbs.innerHTML = images.length > 1
+    ? images.map((id, i) => `<img src="${imgUrl(id, 'w200')}" alt="" class="${i ? '' : 'active'}">`).join('')
+    : '';
+  thumbs.querySelectorAll('img').forEach((t, i) => t.onclick = () => {
+    main.src = imgUrl(images[i], 'w800');
+    thumbs.querySelectorAll('img').forEach(x => x.classList.toggle('active', x === t));
+  });
+  return true;
+}
+
+// A newly added model may not be cached yet, so wait for the sync before redirecting
+const found = showProduct();
+syncProducts(() => { showProduct(); renderWishlist(); }).then(() => {
+  if (!found && !curP) location.href = 'index.html';
+});
 
 function selectSize(btn, label) {
   document.querySelectorAll('.size-btn').forEach(b => b.classList.remove('selected'));
@@ -77,6 +100,7 @@ function selectSize(btn, label) {
 }
 
 function handleAdd() {
+  if (!curP) return;
   if (!selSize) { document.getElementById('sizeWarn').classList.add('open'); return; }
   addToCart(curP.name, curP.price, imgUrl(curP.imgId, 'w120'), selSize);
   openCart();
