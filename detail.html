@@ -70,17 +70,22 @@ function showProduct() {
   curP = p;
   document.title = p.name + ' — AML Modest Clothes';
   let main = document.getElementById('d-img');
-  main.src = imgUrl(p.imgId, 'w800');
+  let showMain = id => {
+    let focus = getFocus(p, id);
+    main.src = imgUrl(id, focus[2] > 1.4 ? 'w1600' : 'w800');
+    main.style.cssText = focusStyle(focus);
+  };
+  showMain(p.imgId);
   main.alt = p.name;
   document.getElementById('d-name').textContent = p.name;
   document.getElementById('d-price').textContent = p.price + ' جنيه';
   let images = p.images || [p.imgId];
   let thumbs = document.getElementById('d-thumbs');
   thumbs.innerHTML = images.length > 1
-    ? images.map((id, i) => `<img src="${imgUrl(id, 'w200')}" alt="" class="${i ? '' : 'active'}">`).join('')
+    ? images.map((id, i) => `<img src="${imgUrl(id, 'w200')}" style="${focusStyle(getFocus(p, id), false)}" alt="" class="${i ? '' : 'active'}">`).join('')
     : '';
   thumbs.querySelectorAll('img').forEach((t, i) => t.onclick = () => {
-    main.src = imgUrl(images[i], 'w800');
+    showMain(images[i]);
     thumbs.querySelectorAll('img').forEach(x => x.classList.toggle('active', x === t));
   });
   return true;

@@ -139,7 +139,7 @@ function makeCard(p) {
   let inWish = wishlist.find(x => x.id === p.id);
   return `<div class="product-card">
     <div class="card-img-wrap">
-      <img src="${imgUrl(p.imgId)}" alt="${p.name}" loading="lazy" onerror="this.src='https://placehold.co/400x533/EFE4D0/2C1A0E?text=${encodeURIComponent(p.name)}'">
+      <img src="${imgUrl(p.imgId, getFocus(p, p.imgId)[2] > 1.4 ? 'w1200' : 'w600')}" style="${focusStyle(getFocus(p, p.imgId))}" alt="${p.name}" loading="lazy" onerror="this.src='https://placehold.co/400x533/EFE4D0/2C1A0E?text=${encodeURIComponent(p.name)}'">
       <span class="card-badge">${p.badge}</span>
       <button class="wishlist-btn${inWish?' saved':''}" onclick="toggleWish(event,'${p.id}')" title="أضيفي للمفضلة"><i class="ti ti-heart"></i></button>
     </div>
@@ -156,7 +156,7 @@ function makeCard(p) {
 function renderShop() {
 document.getElementById('grid-winter').innerHTML = PRODUCTS.winter.map(makeCard).join('');
 document.getElementById('grid-summer').innerHTML = PRODUCTS.summer.map(makeCard).join('');
-const mixed = [PRODUCTS.winter[0], PRODUCTS.winter[1], PRODUCTS.summer[0], PRODUCTS.summer[1], PRODUCTS.summer[2]];
+const mixed = [PRODUCTS.winter[0], PRODUCTS.winter[1], PRODUCTS.summer[0], PRODUCTS.summer[1], PRODUCTS.summer[2]].filter(Boolean);
 document.getElementById('grid-mixed').innerHTML = mixed.map(makeCard).join('');
 }
 renderShop();
