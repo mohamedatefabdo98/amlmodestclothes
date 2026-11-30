@@ -1,3 +1,4 @@
+
 /* ========== CART ========== */
 function loadCart() {
   try { return JSON.parse(localStorage.getItem('aml_cart') || '[]'); } catch(e) { return []; }
@@ -190,29 +191,85 @@ function goStep2() {
   document.getElementById('step-platform').style.display = 'block';
 }
 
-function buildMsg() {
-  let name  = document.getElementById('sh-name').value.trim();
-  let p1    = document.getElementById('sh-phone1').value.trim();
-  let p2    = document.getElementById('sh-phone2').value.trim();
-  let gov   = document.getElementById('sh-gov').value;
-  let addr  = document.getElementById('sh-address').value.trim();
-  let color = document.getElementById('sh-color').value.trim();
-  let lines = cart.map(i => '- ' + i.name + '\n  المقاس: ' + i.size + '\n  الكمية: ' + i.qty + ' x ' + i.price + ' = ' + i.price * i.qty + ' جنيه').join('\n\n');
-  let total = cart.reduce((s,i) => s + i.price * i.qty, 0);
-  return 'أهلاً AML Modest Clothes\nأريد طلب:\n\n' + lines + '\n\nالإجمالي: ' + total + ' جنيه\n\n--- بيانات الشحن ---\nالاسم: ' + name + '\nموبايل 1: ' + p1 + (p2 ? '\nموبايل 2: ' + p2 : '') + '\nالمحافظة: ' + gov + '\nالعنوان: ' + addr + '\nاللون: ' + color;
-}
+/* إرسال الطلب إلى Google Apps Script */
+async function doCheckout() {
+  if (!cart.length) {
+    showToast('السلة فارغة');
+    return;
+  }
 
-function doCheckout() {
-  let text = buildMsg();
-  closeCheckout(); closeCart();
-  let ov   = document.getElementById('successWa');
-  let prog = ov.querySelector('.success-prog');
-  prog.innerHTML = '<div class="success-fill"></div>';
-  ov.classList.add('show');
-  setTimeout(() => {
-    ov.classList.remove('show');
-    window.location.href = 'https://wa.me/201211523707?text=' + encodeURIComponent(text);
-  }, 5000);
+  if (typeof API_URL === 'undefined' || !API_URL) {
+    showToast('تعذر الاتصال بنظام الطلبات');
+    return;
+  }
+
+  const btn = document.getElementById('submitOrderBtn');
+
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'جارٍ إرسال الطلب...';
+  }
+
+  const payload = {
+    action: 'submitOrder',
+    customer: {
+      name: document.getElementById('sh-name').value.trim(),
+      phone1: document.getElementById('sh-phone1').value.trim(),
+      phone2: document.getElementById('sh-phone2').value.trim(),
+      governorate: document.getElementById('sh-gov').value,
+      address: document.getElementById('sh-address').value.trim(),
+      color: document.getElementById('sh-color').value.trim()
+    },
+    items: cart.map(i => ({
+      name: i.name,
+      size: i.size,
+      qty: i.qty,
+      price: i.price
+    }))
+  };
+
+  try {
+    await fetch(API_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify(payload)
+    });
+
+    cart = [];
+    saveCart(cart);
+    renderCart();
+
+    closeCheckout();
+    closeCart();
+
+    const ov = document.getElementById('successWa');
+    ov.querySelector('.success-card h2').textContent =
+      'تم إرسال طلبك بنجاح ❤️ شكراً لاختيارك AML Modest Clothes';
+
+    ov.classList.add('show');
+
+    setTimeout(() => {
+      ov.classList.remove('show');
+    }, 5000);
+
+  } catch (error) {
+    console.error('Order submission error:', error);
+    showToast('تعذر إرسال الطلب، حاولي مرة أخرى');
+
+  } finally {
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = `
+        <div style="font-size:1.5rem">🛍️</div>
+        <div>
+          <div class="platform-btn-label">تأكيد وإرسال الطلب</div>
+          <div class="platform-btn-desc">سيتم تسجيل طلبك وإرسال إشعار للمتجر</div>
+        </div>`;
+    }
+  }
 }
 
 function copyPhoneNum() {
@@ -445,9 +502,12 @@ function buildDrawers() {
       <div id="step-platform" style="display:none">
         <button class="back-btn" onclick="goStep1()">← رجوع</button>
         <p class="modal-title">إرسال الطلب</p>
-        <button class="platform-btn wa" onclick="doCheckout()">
-          <img src="https://drive.google.com/thumbnail?id=1CUVWWrLXOMWuF7Vq48B0oDlt0f63EsVZ&sz=w60" alt="">
-          <div><div class="platform-btn-label">الطلب عبر واتساب</div><div class="platform-btn-desc">سيتم تحويلك للواتساب بتفاصيل طلبك</div></div>
+        <button class="platform-btn" id="submitOrderBtn" onclick="doCheckout()">
+          <div style="font-size:1.5rem">🛍️</div>
+          <div>
+            <div class="platform-btn-label">تأكيد وإرسال الطلب</div>
+            <div class="platform-btn-desc">سيتم تسجيل طلبك وإرسال إشعار للمتجر</div>
+          </div>
         </button>
         <button class="cancel-btn" onclick="closeCheckout()">إلغاء</button>
       </div>
@@ -462,10 +522,10 @@ function buildDrawers() {
       <button onclick="document.getElementById('sizeWarn').classList.remove('open')" style="padding:10px 28px;background:var(--espresso);color:white;border:none;border-radius:12px;font-family:'Tajawal',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer">حسناً</button>
     </div>
   </div>
-  <!-- WA SUCCESS -->
+  <!-- ORDER SUCCESS -->
   <div class="success-screen" id="successWa">
     <div class="success-card">
-      <h2>سيتم تحويلك للواتساب لتأكيد طلبك! شكراً لاختياركِ أمل</h2>
+      <h2>تم إرسال طلبك بنجاح ❤️ شكراً لاختيارك AML Modest Clothes</h2>
       <div class="success-prog"><div class="success-fill"></div></div>
     </div>
   </div>
