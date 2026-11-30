@@ -202,30 +202,17 @@ function buildMsg() {
   return 'أهلاً AML Modest Clothes\nأريد طلب:\n\n' + lines + '\n\nالإجمالي: ' + total + ' جنيه\n\n--- بيانات الشحن ---\nالاسم: ' + name + '\nموبايل 1: ' + p1 + (p2 ? '\nموبايل 2: ' + p2 : '') + '\nالمحافظة: ' + gov + '\nالعنوان: ' + addr + '\nاللون: ' + color;
 }
 
-function doCheckout(platform) {
+function doCheckout() {
   let text = buildMsg();
   closeCheckout(); closeCart();
-  if (platform === 'whatsapp') {
-    let ov   = document.getElementById('successWa');
-    let prog = ov.querySelector('.success-prog');
-    prog.innerHTML = '<div class="success-fill"></div>';
-    ov.classList.add('show');
-    setTimeout(() => {
-      ov.classList.remove('show');
-      window.location.href = 'https://wa.me/201211523707?text=' + encodeURIComponent(text);
-    }, 5000);
-  } else {
-    let go = () => { document.getElementById('successIg').classList.add('open'); };
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(text).then(go).catch(go);
-    } else {
-      let ta = document.createElement('textarea');
-      ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
-      document.body.appendChild(ta); ta.select();
-      try { document.execCommand('copy'); } catch(e) {}
-      document.body.removeChild(ta); go();
-    }
-  }
+  let ov   = document.getElementById('successWa');
+  let prog = ov.querySelector('.success-prog');
+  prog.innerHTML = '<div class="success-fill"></div>';
+  ov.classList.add('show');
+  setTimeout(() => {
+    ov.classList.remove('show');
+    window.location.href = 'https://wa.me/201211523707?text=' + encodeURIComponent(text);
+  }, 5000);
 }
 
 function copyPhoneNum() {
@@ -431,7 +418,7 @@ function buildDrawers() {
         </div>
         <div class="field-group"><label class="field-label">العنوان <span class="req">*</span></label><textarea class="field-input field-textarea" id="sh-address" placeholder="الشارع، المنطقة، رقم المبنى..."></textarea><p class="field-err" id="err-address">يرجى كتابة العنوان</p></div>
         <div class="field-group"><label class="field-label">اللون المطلوب <span class="req">*</span></label><input class="field-input" id="sh-color" type="text" placeholder="اسود، بيج، كحلي..."><p class="field-err" id="err-color">يرجى كتابة اللون</p></div>
-        <button class="next-btn" onclick="goStep2()">التالي ← اختاري طريقة الإرسال</button>
+        <button class="next-btn" onclick="goStep2()">التالي ← إرسال الطلب</button>
         <button class="cancel-btn" onclick="closeCheckout()">إلغاء</button>
         <div class="pay-info-box">
           <p class="pay-info-title">متاح الدفع عبر</p>
@@ -457,14 +444,10 @@ function buildDrawers() {
       </div>
       <div id="step-platform" style="display:none">
         <button class="back-btn" onclick="goStep1()">← رجوع</button>
-        <p class="modal-title">اختاري طريقة الطلب</p>
-        <button class="platform-btn wa" onclick="doCheckout('whatsapp')">
+        <p class="modal-title">إرسال الطلب</p>
+        <button class="platform-btn wa" onclick="doCheckout()">
           <img src="https://drive.google.com/thumbnail?id=1CUVWWrLXOMWuF7Vq48B0oDlt0f63EsVZ&sz=w60" alt="">
           <div><div class="platform-btn-label">الطلب عبر واتساب</div><div class="platform-btn-desc">سيتم تحويلك للواتساب بتفاصيل طلبك</div></div>
-        </button>
-        <button class="platform-btn ig" onclick="doCheckout('instagram')">
-          <img src="https://drive.google.com/thumbnail?id=1tSXpS2t_dJIT6e0gkzq9y6cUJYQw3pFj&sz=w60" alt="">
-          <div><div class="platform-btn-label">الطلب عبر انستجرام</div><div class="platform-btn-desc">سيتم نسخ طلبك تلقائياً لإرساله عبر DM</div></div>
         </button>
         <button class="cancel-btn" onclick="closeCheckout()">إلغاء</button>
       </div>
@@ -484,19 +467,6 @@ function buildDrawers() {
     <div class="success-card">
       <h2>سيتم تحويلك للواتساب لتأكيد طلبك! شكراً لاختياركِ أمل</h2>
       <div class="success-prog"><div class="success-fill"></div></div>
-    </div>
-  </div>
-  <!-- IG SUCCESS -->
-  <div class="modal-bg" id="successIg" style="z-index:1500">
-    <div class="modal-box ig-confirm">
-      <div style="font-size:2rem;margin-bottom:10px">📋</div>
-      <p style="font-family:'El Messiri',sans-serif;font-size:1.15rem;color:var(--espresso);margin-bottom:6px">تم نسخ طلبك تلقائياً!</p>
-      <p style="color:var(--muted);font-size:.87rem;line-height:1.6;margin-bottom:20px">ابعتيلنا الطلب عبر رسائل الانستجرام وسنتواصل معكِ فوراً</p>
-      <a class="ig-go-btn" href="https://www.instagram.com/byaml_eg" target="_blank" onclick="document.getElementById('successIg').classList.remove('open')">
-        <img src="https://drive.google.com/thumbnail?id=1tSXpS2t_dJIT6e0gkzq9y6cUJYQw3pFj&sz=w60" alt="">
-        افتحي الرسائل وابعتيلنا الطلب
-      </a>
-      <button onclick="document.getElementById('successIg').classList.remove('open')" style="background:none;border:none;color:var(--muted);font-family:'Tajawal',sans-serif;font-size:.88rem;cursor:pointer;padding:6px">إغلاق</button>
     </div>
   </div>
   <!-- COPY PAY TOAST -->
