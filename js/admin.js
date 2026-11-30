@@ -4,23 +4,72 @@
   let editing = null;   // product being edited, null = new
   let photos = [];      // {id} existing, or {data} new (base64 jpeg), plus focus [x, y, zoom]
   let busy = false;
+  let dirty = false;    // unsaved changes on the current screen
+  let goBack = null;
+  let toastTimer;
 
   document.body.insertAdjacentHTML('beforeend', `
-  <div class="modal-bg" id="adminModal" style="z-index:1600">
-    <div class="modal-box">
-      <button class="modal-close-top" type="button" id="adminClose" title="إغلاق">✕</button>
-      <div id="adminBody"></div>
+  <div class="adm" id="adm" role="dialog" aria-modal="true" aria-labelledby="admTitle">
+    <div class="adm-panel">
+      <header class="adm-head">
+        <button type="button" class="adm-hbtn" id="admBack"><i class="ti ti-arrow-right" aria-hidden="true"></i> رجوع</button>
+        <h2 id="admTitle"></h2>
+        <button type="button" class="adm-hbtn" id="admClose"><i class="ti ti-x" aria-hidden="true"></i> إغلاق</button>
+      </header>
+      <main class="adm-body" id="admBody"></main>
+      <footer class="adm-foot" id="admFoot"></footer>
+      <div class="adm-toast" id="admToast" role="status"></div>
     </div>
   </div>`);
-  const modal = document.getElementById('adminModal');
-  const body = document.getElementById('adminBody');
   const $ = id => document.getElementById(id);
+  const root = $('adm'), body = $('admBody'), foot = $('admFoot');
+  const icon = name => `<i class="ti ti-${name}" aria-hidden="true"></i>`;
 
-  document.getElementById('adminClose').onclick = () => { if (!busy) modal.classList.remove('open'); };
-  document.getElementById('adminBtn').onclick = () => {
-    modal.classList.add('open');
+  // Draws one screen: title, content, bottom buttons, and where "back" goes
+  function screen(title, html, footer, back) {
+    $('admTitle').textContent = title;
+    body.innerHTML = html;
+    foot.innerHTML = footer || '';
+    foot.hidden = !footer;
+    goBack = back || null;
+    $('admBack').style.visibility = back ? 'visible' : 'hidden';
+    body.scrollTop = 0;
+    dirty = false;
+  }
+
+  const canLeave = () => !busy && (!dirty || confirm('فيه تعديلات لسه متحفظتش، تخرج من غير حفظ؟'));
+
+  function close() {
+    if (!canLeave()) return;
+    dirty = false;
+    root.classList.remove('open');
+    document.body.style.overflow = '';
+  }
+
+  $('admClose').onclick = close;
+  $('admBack').onclick = () => { if (goBack && !busy) goBack(); };
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('open')) close(); });
+  window.addEventListener('beforeunload', e => { if (root.classList.contains('open') && (dirty || busy)) e.preventDefault(); });
+  $('adminBtn').onclick = () => {
+    root.classList.add('open');
+    document.body.style.overflow = 'hidden';
     password ? showMenu() : showLogin();
   };
+
+  function toast(message) {
+    let t = $('admToast');
+    t.innerHTML = icon('circle-check') + ' ' + message;
+    t.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // Spinner + locked button while talking to Google
+  function setLoading(button, text) {
+    if (!button.dataset.label) button.dataset.label = button.innerHTML;
+    button.disabled = !!text;
+    button.innerHTML = text ? `<span class="adm-spin"></span> ${text}` : button.dataset.label;
+  }
 
   async function api(payload) {
     if (!API_URL) throw new Error('لسه محتاج تربط Google Drive: حط رابط السكريبت في js/config.js');
@@ -41,90 +90,125 @@
     let el = $('adminErr');
     el.textContent = msg;
     el.classList.toggle('show', !!msg);
+    if (msg) el.scrollIntoView({ block: 'nearest' });
   }
 
   function showLogin() {
-    body.innerHTML = `
-      <p class="modal-title">دخول الـ Admin</p>
-      <form id="loginForm">
-        <div class="field-group"><label class="field-label">الباسورد</label>
-          <input class="field-input" id="adminPass" type="password" autocomplete="current-password" required></div>
-        <p class="field-err" id="adminErr"></p>
-        <button class="next-btn" id="loginBtn">دخول</button>
-      </form>`;
+    screen('دخول الإدارة', `
+      <div class="adm-center">
+        <div class="adm-badge">${icon('lock')}</div>
+        <form id="loginForm">
+          <label class="adm-label" for="adminPass">الباسورد</label>
+          <div class="adm-pass">
+            <input class="adm-input" id="adminPass" type="password" autocomplete="current-password" required>
+            <button type="button" id="showPass">إظهار</button>
+          </div>
+          <p class="adm-error" id="adminErr" role="alert"></p>
+          <button class="adm-btn primary" id="loginBtn">${icon('login')} دخول</button>
+        </form>
+      </div>`);
+    $('showPass').onclick = () => {
+      let hidden = $('adminPass').type === 'password';
+      $('adminPass').type = hidden ? 'text' : 'password';
+      $('showPass').textContent = hidden ? 'إخفاء' : 'إظهار';
+    };
     $('loginForm').onsubmit = async e => {
       e.preventDefault();
-      let value = $('adminPass').value;
-      $('loginBtn').disabled = true;
+      let value = $('adminPass').value, button = $('loginBtn');
+      setLoading(button, 'جاري الدخول...');
       showError('');
       try {
         await api({ action: 'login', password: value });
         password = value;
         showMenu();
-      } catch (err) { showError(err.message); $('loginBtn').disabled = false; }
+      } catch (err) { showError(err.message); setLoading(button); }
     };
   }
 
-  function showMenu(message) {
-    body.innerHTML = `
-      <p class="modal-title">لوحة التحكم</p>
-      <p class="modal-sub" id="adminMsg"></p>
-      <button class="next-btn" type="button" id="addBtn">➕ إضافة موديل جديد</button>
-      <button class="next-btn" type="button" id="editBtn">✏️ تعديل موديل</button>`;
-    $('adminMsg').textContent = message || '';
+  function showMenu() {
+    let card = (id, name, title, text) => `
+      <button type="button" class="adm-card" id="${id}">
+        <span class="adm-badge">${icon(name)}</span>
+        <span><strong>${title}</strong><small>${text}</small></span>
+        ${icon('chevron-left')}
+      </button>`;
+    screen('لوحة التحكم', `
+      <div class="adm-stats">
+        <div><b>${PRODUCTS.winter.length}</b>موديل شتوي</div>
+        <div><b>${PRODUCTS.summer.length}</b>موديل صيفي</div>
+      </div>
+      ${card('addBtn', 'plus', 'إضافة موديل جديد', 'الإسم والسعر والصور')}
+      ${card('editBtn', 'edit', 'تعديل وترتيب الموديلات', 'غير البيانات أو ترتيب الظهور')}
+      <button type="button" class="adm-btn ghost" id="logoutBtn">${icon('logout')} تسجيل خروج</button>`);
     $('addBtn').onclick = () => showForm(null);
-    $('editBtn').onclick = showList;
+    $('editBtn').onclick = () => showList('winter');
+    $('logoutBtn').onclick = () => { password = ''; close(); };
   }
 
-  function showList() {
+  function showList(startSeason) {
     // work on a copy; nothing changes on the site until "save order" succeeds
     let draft = { winter: [...PRODUCTS.winter], summer: [...PRODUCTS.summer] };
-    let changed = false;
-    body.innerHTML = `
-      <button class="back-btn" type="button" id="backBtn">← رجوع</button>
-      <p class="modal-title">تعديل الموديلات</p>
-      <p class="modal-sub">دوس على الموديل لتعديله، أو استخدم الأسهم لتغيير ترتيب ظهوره</p>
-      <div class="admin-list" id="adminList"></div>
-      <p class="field-err" id="adminErr"></p>
-      <button class="next-btn" type="button" id="orderBtn" disabled>حفظ الترتيب</button>`;
-    $('backBtn').onclick = () => { if (!busy) showMenu(); };
+    let season = startSeason;
+
+    screen('الموديلات', `
+      <div class="adm-seg" id="listTabs">
+        <button type="button" data-tab="winter">${icon('snowflake')} الشتوي</button>
+        <button type="button" data-tab="summer">${icon('sun')} الصيفي</button>
+      </div>
+      <input class="adm-input" id="listSearch" type="search" placeholder="ابحث بإسم الموديل...">
+      <p class="adm-hint" id="listHint"></p>
+      <div id="adminList"></div>
+      <p class="adm-error" id="adminErr" role="alert"></p>`,
+      `<button type="button" class="adm-btn primary" id="orderBtn" disabled>${icon('check')} حفظ الترتيب</button>`,
+      () => { if (canLeave()) showMenu(); });
 
     function renderList() {
-      let list = $('adminList');
-      let scroll = list.scrollTop;
-      list.innerHTML = [['winter', 'الشتوي'], ['summer', 'الصيفي']].map(([s, title]) => `
-        <p class="admin-section">${title}</p>` + draft[s].map((p, i) => `
-        <div class="admin-row">
-          <button type="button" class="admin-item" data-id="${p.id}">
-            <img src="${imgUrl(p.imgId, 'w120')}" style="${focusStyle(getFocus(p, p.imgId), false)}" alt="">
-            <span>${i + 1}. ${p.name}<small>${p.price} جنيه</small></span>
-          </button>
-          <div class="admin-arrows">
-            <button type="button" data-s="${s}" data-i="${i}" data-d="-1" aria-label="لفوق" ${i ? '' : 'disabled'}>▲</button>
-            <button type="button" data-s="${s}" data-i="${i}" data-d="1" aria-label="لتحت" ${i < draft[s].length - 1 ? '' : 'disabled'}>▼</button>
+      let query = $('listSearch').value.trim().toLowerCase();
+      let items = draft[season];
+      body.querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('active', b.dataset.tab === season));
+      $('listHint').textContent = query
+        ? 'امسح البحث عشان تقدر تغير الترتيب'
+        : 'الأسهم بتغير ترتيب الظهور، وبعدها دوس "حفظ الترتيب"';
+      let rows = items.map((p, i) => ({ p, i })).filter(({ p }) => p.name.toLowerCase().includes(query));
+      $('adminList').innerHTML = rows.map(({ p, i }) => `
+        <article class="adm-row">
+          <span class="adm-num">${i + 1}</span>
+          <img src="${imgUrl(p.imgId, 'w200')}" style="${focusStyle(getFocus(p, p.imgId), false)}" alt="">
+          <div class="adm-info">
+            <strong>${p.name}</strong>
+            <small>${p.price} جنيه · ${(p.images || [p.imgId]).length} صورة</small>
+            <button type="button" class="adm-btn small" data-edit="${p.id}">${icon('edit')} تعديل</button>
           </div>
-        </div>`).join('')).join('');
-      list.scrollTop = scroll;
-      list.querySelectorAll('.admin-item').forEach(b => b.onclick = () => {
-        if (busy) return;
-        if (changed && !confirm('الترتيب الجديد لسه متحفظش، تكمل من غير حفظ؟')) return;
-        showForm(getProductById(b.dataset.id));
+          ${query ? '' : `<div class="adm-arrows">
+            <button type="button" data-i="${i}" data-d="-1" ${i ? '' : 'disabled'}>${icon('chevron-up')}<span>لفوق</span></button>
+            <button type="button" data-i="${i}" data-d="1" ${i < items.length - 1 ? '' : 'disabled'}>${icon('chevron-down')}<span>لتحت</span></button>
+          </div>`}
+        </article>`).join('') || '<p class="adm-hint">مفيش موديلات بالإسم ده</p>';
+
+      body.querySelectorAll('[data-edit]').forEach(b => b.onclick = () => {
+        if (canLeave()) showForm(getProductById(b.dataset.edit));
       });
-      list.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+      body.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
         if (busy) return;
-        let items = draft[b.dataset.s], i = +b.dataset.i, j = i + +b.dataset.d;
+        let i = +b.dataset.i, j = i + +b.dataset.d;
         [items[i], items[j]] = [items[j], items[i]];
-        changed = true;
+        dirty = true;
+        setLoading($('orderBtn'));
         $('orderBtn').disabled = false;
-        $('orderBtn').textContent = 'حفظ الترتيب';
         renderList();
       });
     }
 
+    body.querySelectorAll('[data-tab]').forEach(b => b.onclick = () => {
+      if (busy) return;
+      season = b.dataset.tab;
+      renderList();
+    });
+    $('listSearch').oninput = renderList;
     $('orderBtn').onclick = async () => {
+      let button = $('orderBtn');
       busy = true;
-      $('orderBtn').disabled = true;
-      $('orderBtn').textContent = 'جاري الحفظ...';
+      setLoading(button, 'جاري الحفظ...');
       showError('');
       try {
         let res = await api({
@@ -134,12 +218,13 @@
         applyOrder(res.order);
         try { localStorage.setItem(ORDER_KEY, JSON.stringify(res.order)); } catch (e) {}
         renderShop();
-        changed = false;
-        $('orderBtn').textContent = 'تم حفظ الترتيب ✓';
+        dirty = false;
+        setLoading(button);
+        button.disabled = true;
+        toast('تم حفظ الترتيب');
       } catch (err) {
         showError(err.message);
-        $('orderBtn').disabled = false;
-        $('orderBtn').textContent = 'حفظ الترتيب';
+        setLoading(button);
       } finally { busy = false; }
     };
     renderList();
@@ -148,58 +233,79 @@
   function showForm(product) {
     editing = product;
     photos = product ? (product.images || [product.imgId]).map(id => ({ id, focus: getFocus(product, id) })) : [];
-    body.innerHTML = `
-      <button class="back-btn" type="button" id="backBtn">← رجوع</button>
-      <p class="modal-title">${product ? 'تعديل الموديل' : 'إضافة موديل جديد'}</p>
-      <form id="productForm">
-        <div class="field-group"><label class="field-label">إسم الموديل</label>
-          <input class="field-input" id="pName" required maxlength="60"></div>
-        <div class="field-group"><label class="field-label">السعر بالجنيه المصري</label>
-          <input class="field-input" id="pPrice" type="number" min="1" step="1" required></div>
-        <div class="field-group"><label class="field-label">القسم</label>
-          <select class="field-input" id="pSeason"><option value="winter">الشتوي</option><option value="summer">الصيفي</option></select></div>
-        <div class="field-group"><label class="field-label">صور الموديل (تقدر تختار أكتر من صورة)</label>
-          <input class="field-input" id="pFiles" type="file" accept="image/*" multiple></div>
-        <div class="admin-photos" id="pPhotos"></div>
-        <p class="field-err" id="adminErr"></p>
-        <button class="next-btn" id="saveBtn">حفظ</button>
-      </form>`;
+    let leave = () => { if (canLeave()) editing ? showList(editing.badge === 'صيفي' ? 'summer' : 'winter') : showMenu(); };
+
+    screen(product ? 'تعديل الموديل' : 'موديل جديد', `
+      <div id="formView">
+        <form id="productForm" novalidate>
+          <section class="adm-box">
+            <h3>بيانات الموديل</h3>
+            <label class="adm-label" for="pName">إسم الموديل</label>
+            <input class="adm-input" id="pName" maxlength="60" placeholder="مثلاً: دريس شتوي مضلع">
+            <label class="adm-label" for="pPrice">السعر</label>
+            <div class="adm-price"><input class="adm-input" id="pPrice" type="number" inputmode="numeric" min="1" step="1"><span>جنيه</span></div>
+            <span class="adm-label">القسم</span>
+            <div class="adm-seg">
+              <label><input type="radio" name="season" value="winter" checked><span>${icon('snowflake')} الشتوي</span></label>
+              <label><input type="radio" name="season" value="summer"><span>${icon('sun')} الصيفي</span></label>
+            </div>
+          </section>
+          <section class="adm-box">
+            <h3>صور الموديل <small id="pCount"></small></h3>
+            <label class="adm-upload">
+              ${icon('photo-plus')}
+              <strong>اضغط لاختيار الصور</strong>
+              <small>تقدر تختار أكتر من صورة مرة واحدة</small>
+              <input id="pFiles" type="file" accept="image/*" multiple>
+            </label>
+            <div class="adm-photos" id="pPhotos"></div>
+          </section>
+        </form>
+        <p class="adm-error" id="adminErr" role="alert"></p>
+      </div>`,
+      `<button type="submit" form="productForm" class="adm-btn primary" id="saveBtn">${icon('check')} ${product ? 'حفظ التعديلات' : 'إضافة الموديل'}</button>`,
+      leave);
+
     if (product) {
       $('pName').value = product.name;
       $('pPrice').value = product.price;
-      $('pSeason').value = product.badge === 'صيفي' ? 'summer' : 'winter';
+      body.querySelector(`[name="season"][value="${product.badge === 'صيفي' ? 'summer' : 'winter'}"]`).checked = true;
     }
-    $('backBtn').onclick = () => { if (!busy) editing ? showList() : showMenu(); };
+    $('productForm').oninput = e => { if (e.target.type !== 'file') dirty = true; };
     $('pFiles').onchange = async e => {
       let files = [...e.target.files];
       e.target.value = '';
+      if (!files.length) return;
       showError('');
-      $('saveBtn').disabled = true;
+      busy = true;
+      setLoading($('saveBtn'), 'جاري تجهيز الصور...');
       for (let f of files) {
-        try { photos.push({ data: await compress(f), focus: [50, 50, 1] }); }
+        try { photos.push({ data: await compress(f), focus: [50, 50, 1] }); dirty = true; }
         catch (err) { showError('الملف ده مش صورة مدعومة: ' + f.name); }
       }
+      busy = false;
       renderPhotos();
-      $('saveBtn').disabled = false;
+      setLoading($('saveBtn'));
     };
     $('productForm').onsubmit = save;
     renderPhotos();
   }
 
   function renderPhotos() {
+    $('pCount').textContent = photos.length ? `(${photos.length})` : '';
     $('pPhotos').innerHTML = photos.map((p, i) => `
-      <div class="admin-photo">
-        <div class="admin-frame"><img src="${photoSrc(p, 'w200')}" style="${focusStyle(p.focus)}" alt=""></div>
-        <button type="button" class="admin-photo-main" data-crop="${i}">✂️ الجزء الظاهر</button>
-        <button type="button" class="admin-photo-rm" data-rm="${i}" title="حذف الصورة">✕</button>
-        ${i === 0 ? '<span>الرئيسية</span>' : `<button type="button" class="admin-photo-main" data-main="${i}">اجعلها الرئيسية</button>`}
-      </div>`).join('');
-    $('pPhotos').querySelectorAll('[data-crop]').forEach(b => b.onclick = () => showCrop(photos[+b.dataset.crop]));
-    $('pPhotos').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); renderPhotos(); });
-    $('pPhotos').querySelectorAll('[data-main]').forEach(b => b.onclick = () => {
-      photos.unshift(photos.splice(+b.dataset.main, 1)[0]);
-      renderPhotos();
-    });
+      <figure class="adm-photo${i ? '' : ' main'}">
+        <div class="admin-frame"><img src="${photoSrc(p, 'w400')}" style="${focusStyle(p.focus)}" alt=""></div>
+        ${i ? '' : `<figcaption>${icon('star')} الصورة الرئيسية</figcaption>`}
+        <button type="button" class="adm-btn small" data-crop="${i}">${icon('crop')} الجزء الظاهر</button>
+        ${i ? `<button type="button" class="adm-btn small" data-main="${i}">${icon('star')} خليها الرئيسية</button>` : ''}
+        <button type="button" class="adm-btn small danger" data-rm="${i}">${icon('trash')} حذف الصورة</button>
+      </figure>`).join('');
+    let on = (attr, action) => $('pPhotos').querySelectorAll(`[data-${attr}]`)
+      .forEach(b => b.onclick = () => { if (!busy) action(+b.dataset[attr]); });
+    on('crop', i => showCrop(photos[i]));
+    on('rm', i => { photos.splice(i, 1); dirty = true; renderPhotos(); });
+    on('main', i => { photos.unshift(photos.splice(i, 1)[0]); dirty = true; renderPhotos(); });
   }
 
   function photoSrc(photo, size) {
@@ -207,29 +313,36 @@
   }
 
   // Drag and zoom to choose what shows. The file itself is never cut.
+  // The form stays in the page (hidden) so typed values are kept.
   function showCrop(photo) {
-    if (busy) return;
     let f = [...photo.focus];
-    let form = $('productForm');
-    form.style.display = 'none';
-    form.insertAdjacentHTML('afterend', `
+    let formView = $('formView');
+    let saved = { title: $('admTitle').textContent, back: goBack, scroll: body.scrollTop };
+    let saveBtn = $('saveBtn');
+    formView.hidden = true;
+    saveBtn.hidden = true;
+    $('admTitle').textContent = 'الجزء الظاهر';
+    body.insertAdjacentHTML('beforeend', `
       <div id="cropPanel">
-        <p class="modal-sub">حرك الصورة بصباعك، وكبرها بالشريط. اللي جوه الإطار هو اللي هيظهر</p>
+        <p class="adm-hint">حرك الصورة بصباعك وكبرها بالشريط. اللي جوه الإطار هو اللي هيظهر</p>
         <div class="admin-crop" id="cropFrame"><img id="cropImg" src="${photoSrc(photo, 'w800')}" alt="" draggable="false"></div>
-        <input type="range" id="cropZoom" min="1" max="3" step="0.05" aria-label="تكبير">
-        <button type="button" class="next-btn" id="cropOk">تمام</button>
-        <button type="button" class="back-btn" id="cropReset">إرجاع للوضع الأصلي</button>
+        <div class="adm-zoom">${icon('zoom-out')}<input type="range" id="cropZoom" min="1" max="3" step="0.05" aria-label="تكبير">${icon('zoom-in')}</div>
+        <button type="button" class="adm-btn ghost" id="cropReset">${icon('refresh')} إرجاع للوضع الأصلي</button>
       </div>`);
+    foot.insertAdjacentHTML('beforeend', `<button type="button" class="adm-btn primary" id="cropOk">${icon('check')} تمام</button>`);
     let frame = $('cropFrame'), img = $('cropImg'), zoom = $('cropZoom'), last = null;
-    let back = $('backBtn'), oldBack = back.onclick;
     let draw = () => { img.style.cssText = focusStyle(f); zoom.value = f[2]; };
-    let close = () => {
+    let done = () => {
       $('cropPanel').remove();
-      form.style.display = '';
-      back.onclick = oldBack;
+      $('cropOk').remove();
+      formView.hidden = false;
+      saveBtn.hidden = false;
+      $('admTitle').textContent = saved.title;
+      goBack = saved.back;
       renderPhotos();
+      body.scrollTop = saved.scroll;
     };
-    back.onclick = close;
+    goBack = done;
     zoom.oninput = () => { f[2] = Number(zoom.value); draw(); };
     frame.onpointerdown = e => { last = [e.clientX, e.clientY]; frame.setPointerCapture(e.pointerId); };
     frame.onpointerup = frame.onpointercancel = () => { last = null; };
@@ -244,7 +357,11 @@
       last = [e.clientX, e.clientY];
       draw();
     };
-    $('cropOk').onclick = () => { photo.focus = f; close(); };
+    $('cropOk').onclick = () => {
+      if (String(photo.focus) !== String(f)) dirty = true;
+      photo.focus = f;
+      done();
+    };
     $('cropReset').onclick = () => { f = [50, 50, 1]; draw(); };
     draw();
   }
@@ -271,19 +388,19 @@
   async function save(e) {
     e.preventDefault();
     if (busy) return;
+    let name = $('pName').value.trim(), price = Number($('pPrice').value);
+    if (!name) return showError('اكتب إسم الموديل');
+    if (!(price > 0)) return showError('اكتب سعر صحيح');
     if (!photos.length) return showError('ضيف صورة واحدة على الأقل');
+    let season = body.querySelector('[name="season"]:checked').value;
+    let button = $('saveBtn');
     busy = true;
-    $('saveBtn').disabled = true;
-    $('saveBtn').textContent = 'جاري الحفظ...';
+    setLoading(button, 'جاري الحفظ...');
     showError('');
     try {
       let res = await api({
         action: 'save', password,
-        product: {
-          id: editing ? editing.id : null,
-          name: $('pName').value, price: Number($('pPrice').value),
-          season: $('pSeason').value, images: photos
-        }
+        product: { id: editing ? editing.id : null, name, price, season, images: photos }
       });
       mergeProducts([res.product]);
       applyOrder(readOrder());
@@ -291,11 +408,14 @@
       list.push(res.product);
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)); } catch (err) {}
       renderShop();
-      showMenu('تم الحفظ ✓');
+      busy = false;
+      dirty = false;
+      let message = editing ? 'تم حفظ التعديلات' : 'تمت إضافة الموديل';
+      editing ? showList(res.product.season) : showMenu();
+      toast(message);
     } catch (err) {
       showError(err.message);
-      $('saveBtn').disabled = false;
-      $('saveBtn').textContent = 'حفظ';
+      setLoading(button);
     } finally { busy = false; }
   }
 })();
