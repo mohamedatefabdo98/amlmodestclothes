@@ -137,12 +137,85 @@
         <div><b>${PRODUCTS.winter.length}</b>موديل شتوي</div>
         <div><b>${PRODUCTS.summer.length}</b>موديل صيفي</div>
       </div>
+      ${card('ordersBtn', 'package', 'الأوردرات', 'متابعة الطلبات وتغيير حالتها')}
       ${card('addBtn', 'plus', 'إضافة موديل جديد', 'الإسم والسعر والصور')}
       ${card('editBtn', 'edit', 'تعديل وترتيب الموديلات', 'غير البيانات أو ترتيب الظهور')}
       <button type="button" class="adm-btn ghost" id="logoutBtn">${icon('logout')} تسجيل خروج</button>`);
+    $('ordersBtn').onclick = showOrders;
     $('addBtn').onclick = () => showForm(null);
     $('editBtn').onclick = () => showList('winter');
     $('logoutBtn').onclick = () => { password = ''; close(); };
+  }
+
+  function showOrders() {
+    let orders = [], filter = 'all';
+    screen('الأوردرات', `
+      <div class="adm-chips" id="orderChips"></div>
+      <input class="adm-input" id="orderSearch" type="search" placeholder="رقم الطلب أو الإسم أو الموبايل">
+      <p class="adm-error" id="adminErr" role="alert"></p>
+      <div id="orderList"></div>`,
+      `<button type="button" class="adm-btn primary" id="refreshBtn">${icon('refresh')} تحديث الطلبات</button>`,
+      () => showMenu());
+
+    // The admin may leave while a request is running, so check the screen is still there
+    let list = $('orderList');
+
+    function render() {
+      if (!list.isConnected) return;
+      let query = $('orderSearch').value.trim().toLowerCase();
+      let count = s => orders.filter(o => o.status === s).length;
+      $('orderChips').innerHTML = [['all', 'الكل', orders.length], ...Object.entries(ORDER_STATUS).map(([k, v]) => [k, v, count(k)])]
+        .map(([k, v, n]) => `<button type="button" data-filter="${k}" class="${k === filter ? 'active' : ''}">${v} (${n})</button>`).join('');
+      let shown = orders.filter(o => (filter === 'all' || o.status === filter) &&
+        [o.orderId, o.name, o.phone1, o.phone2].join(' ').toLowerCase().includes(query));
+      list.innerHTML = shown.map(o => `
+        <article class="adm-order">
+          <div class="adm-order-head"><strong dir="ltr">${escapeHtml(o.orderId)}</strong><span class="adm-tag ${escapeHtml(o.status)}">${ORDER_STATUS[o.status] || ''}</span></div>
+          <small dir="ltr">${escapeHtml(o.createdAt)}</small>
+          <div>${escapeHtml(o.name)}</div>
+          <div><a href="tel:${escapeHtml(o.phone1)}">${escapeHtml(o.phone1)}</a>${o.phone2 ? ` · <a href="tel:${escapeHtml(o.phone2)}">${escapeHtml(o.phone2)}</a>` : ''}</div>
+          <div>${escapeHtml(o.governorate)} - ${escapeHtml(o.address)}</div>
+          <div>اللون: ${escapeHtml(o.color)}</div>
+          <ul>${o.items.map(i => `<li>${escapeHtml(i.name)} × ${Number(i.qty)} — ${Number(i.price) * Number(i.qty)} جنيه<br><small>${escapeHtml(i.size)}</small></li>`).join('')}</ul>
+          <strong>الإجمالي: ${Number(o.total)} جنيه</strong>
+          <div class="adm-status">${Object.entries(ORDER_STATUS).map(([k, v]) => `
+            <button type="button" data-id="${escapeHtml(o.orderId)}" data-status="${k}" class="${k === o.status ? 'active' : ''}" ${k === o.status ? 'disabled' : ''}>${v}</button>`).join('')}</div>
+        </article>`).join('') || '<p class="adm-hint">مفيش طلبات هنا</p>';
+
+      body.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { filter = b.dataset.filter; render(); });
+      list.querySelectorAll('[data-status]').forEach(b => b.onclick = async () => {
+        if (busy) return;
+        let order = orders.find(o => o.orderId === b.dataset.id);
+        busy = true;
+        b.disabled = true;
+        b.innerHTML = '<span class="adm-spin"></span>';
+        showError('');
+        try {
+          await api({ action: 'updateOrderStatus', password, orderId: order.orderId, status: b.dataset.status });
+          order.status = b.dataset.status;
+          toast('تم تغيير الحالة');
+        } catch (err) { if (list.isConnected) showError(err.message); }
+        finally { busy = false; render(); }
+      });
+    }
+
+    async function load() {
+      let button = $('refreshBtn');
+      setLoading(button, 'جاري التحميل...');
+      showError('');
+      try {
+        // Sheets stores phone numbers as numbers and drops the leading 0
+        let phone = v => /^1\d{9}$/.test(v) ? '0' + v : v;
+        orders = (await api({ action: 'ordersList', password })).orders
+          .map(o => ({ ...o, phone1: phone(o.phone1), phone2: phone(o.phone2) }));
+        render();
+      } catch (err) { if (list.isConnected) showError(err.message); }
+      finally { if (button.isConnected) setLoading(button); }
+    }
+
+    $('orderSearch').oninput = render;
+    $('refreshBtn').onclick = () => { if (!busy) load(); };
+    load();
   }
 
   function showList(startSeason) {

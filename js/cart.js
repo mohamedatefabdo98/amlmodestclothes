@@ -3,7 +3,6 @@
 function loadCart() {
   try { return JSON.parse(localStorage.getItem('aml_cart') || '[]'); } catch(e) { return []; }
 }
-
 function saveCart(c) {
   localStorage.setItem('aml_cart', JSON.stringify(c));
 }
@@ -13,56 +12,42 @@ let cart = loadCart();
 function addToCart(name, price, imgSrc, size) {
   let key = name + '||' + size;
   let ex = cart.find(i => i.key === key);
-  if (ex) ex.qty++;
-  else cart.push({key, name, price, img: imgSrc, size, qty: 1});
+  if (ex) ex.qty++; else cart.push({key, name, price, img: imgSrc, size, qty: 1});
   saveCart(cart);
   renderCart();
   showToast('تمت الإضافة ✓');
 }
-
 function removeItem(key) {
   cart = cart.filter(i => i.key !== key);
   saveCart(cart);
   renderCart();
 }
-
 function changeQty(key, d) {
   let it = cart.find(i => i.key === key);
   if (!it) return;
   it.qty += d;
-  if (it.qty <= 0) removeItem(key);
-  else {
-    saveCart(cart);
-    renderCart();
-  }
+  if (it.qty <= 0) removeItem(key); else { saveCart(cart); renderCart(); }
 }
 
 function renderCart() {
   let wrap = document.getElementById('cartItems');
   let foot = document.getElementById('cartFoot');
-  let cnt = document.getElementById('cartCount');
-  let tot = document.getElementById('cartTotal');
-
+  let cnt  = document.getElementById('cartCount');
+  let tot  = document.getElementById('cartTotal');
   if (!wrap) return;
-
-  let total = cart.reduce((s, i) => s + i.price * i.qty, 0);
-  let count = cart.reduce((s, i) => s + i.qty, 0);
-
+  let total = cart.reduce((s,i) => s + i.price * i.qty, 0);
+  let count = cart.reduce((s,i) => s + i.qty, 0);
   cnt.textContent = count;
   cnt.classList.toggle('show', count > 0);
-
   let mcnt = document.getElementById('cartCountMobile');
   if (mcnt) mcnt.textContent = count;
-
   if (!cart.length) {
     wrap.innerHTML = '<p class="cart-empty-msg">السلة فارغة</p>';
     foot.style.display = 'none';
     return;
   }
-
   foot.style.display = 'block';
   tot.textContent = total + ' جنيه';
-
   wrap.innerHTML = cart.map(it => {
     let k = it.key.replace(/'/g, "\\'");
     return `<div class="cart-item">
@@ -87,19 +72,16 @@ function openCart() {
   document.getElementById('backdrop').classList.add('open');
   document.getElementById('wishDrawer').classList.remove('open');
 }
-
 function closeCart() {
   document.getElementById('cartDrawer').classList.remove('open');
   if (!document.getElementById('wishDrawer').classList.contains('open'))
     document.getElementById('backdrop').classList.remove('open');
 }
 
-
 /* ========== WISHLIST ========== */
 function loadWishlist() {
   try { return JSON.parse(localStorage.getItem('aml_wishlist') || '[]'); } catch(e) { return []; }
 }
-
 function saveWishlist(w) {
   localStorage.setItem('aml_wishlist', JSON.stringify(w));
 }
@@ -110,10 +92,8 @@ function toggleWish(e, pid) {
   e.stopPropagation();
   let p = getProductById(pid);
   if (!p) return;
-
   let btn = e.currentTarget;
   let idx = wishlist.findIndex(x => x.id === pid);
-
   if (idx >= 0) {
     wishlist.splice(idx, 1);
     btn.classList.remove('saved');
@@ -123,28 +103,19 @@ function toggleWish(e, pid) {
     btn.classList.add('saved');
     showToast('تمت الإضافة للمفضلة');
   }
-
   saveWishlist(wishlist);
   renderWishlist();
 }
 
 function renderWishlist() {
-  let wrap = document.getElementById('wishItems');
+  let wrap  = document.getElementById('wishItems');
   let badge = document.getElementById('wishCount');
-
   if (!wrap || !badge) return;
-
   badge.textContent = wishlist.length;
   badge.classList.toggle('show', wishlist.length > 0);
-
   let mb = document.getElementById('wishCountMobile');
   if (mb) mb.textContent = wishlist.length;
-
-  if (!wishlist.length) {
-    wrap.innerHTML = '<p class="wish-empty-msg">المفضلة فارغة</p>';
-    return;
-  }
-
+  if (!wishlist.length) { wrap.innerHTML = '<p class="wish-empty-msg">المفضلة فارغة</p>'; return; }
   wrap.innerHTML = wishlist.map(w => getProductById(w.id) || w).map(p => `
     <div class="wish-item">
       <img src="${imgUrl(p.imgId,'w120')}" style="${focusStyle(getFocus(p, p.imgId), false)}" alt="${p.name}" onerror="this.style.display='none'">
@@ -167,13 +138,10 @@ function removeWish(pid) {
 function refreshHearts() {
   document.querySelectorAll('.product-card').forEach(card => {
     let btn = card.querySelector('.wishlist-btn');
-    let ac = card.querySelector('.card-action');
-
+    let ac  = card.querySelector('.card-action');
     if (!btn || !ac) return;
-
     let m = (ac.getAttribute('href') || ac.getAttribute('onclick') || '').match(/id=([^'"&]+)/);
     if (!m) return;
-
     let pid = m[1];
     btn.classList.toggle('saved', !!wishlist.find(x => x.id === pid));
   });
@@ -184,12 +152,10 @@ function openWishlist() {
   document.getElementById('wishDrawer').classList.add('open');
   document.getElementById('backdrop').classList.add('open');
 }
-
 function closeWishlist() {
   document.getElementById('wishDrawer').classList.remove('open');
   document.getElementById('backdrop').classList.remove('open');
 }
-
 
 /* ========== CHECKOUT ========== */
 function openCheckout() {
@@ -197,274 +163,202 @@ function openCheckout() {
   goStep1();
   document.getElementById('checkoutModal').classList.add('open');
 }
-
 function closeCheckout() {
   document.getElementById('checkoutModal').classList.remove('open');
 }
-
 function goStep1() {
   document.getElementById('step-ship').style.display = 'block';
   document.getElementById('step-platform').style.display = 'none';
 }
-
 function goStep2() {
   let valid = true;
-
   let fields = [
-    {id:'sh-name', err:'err-name', ok: v => v.trim().split(/\s+/).length >= 3},
-    {id:'sh-phone1', err:'err-phone1', ok: v => /^01[0-2,5]{1}[0-9]{8}$/.test(v.trim())},
-    {id:'sh-gov', err:'err-gov', ok: v => v !== ''},
+    {id:'sh-name',    err:'err-name',    ok: v => v.trim().split(/\s+/).length >= 3},
+    {id:'sh-phone1',  err:'err-phone1',  ok: v => /^01[0-2,5]{1}[0-9]{8}$/.test(v.trim())},
+    {id:'sh-gov',     err:'err-gov',     ok: v => v !== ''},
     {id:'sh-address', err:'err-address', ok: v => v.trim().length >= 5},
-    {id:'sh-color', err:'err-color', ok: v => v.trim().length >= 2}
+    {id:'sh-color',   err:'err-color',   ok: v => v.trim().length >= 2}
   ];
-
   fields.forEach(f => {
     let el = document.getElementById(f.id);
     let ok = f.ok(el.value);
-
     el.classList.toggle('err', !ok);
     document.getElementById(f.err).classList.toggle('show', !ok);
-
     if (!ok) valid = false;
   });
-
   if (!valid) return;
-
   document.getElementById('step-ship').style.display = 'none';
   document.getElementById('step-platform').style.display = 'block';
 }
 
+/* ========== ORDERS ========== */
+// Keys and labels match ORDER_STATUSES in Code.gs
+const ORDER_STATUS = { New: 'طلب جديد', Processing: 'قيد التجهيز', Shipped: 'تم الشحن', Delivered: 'تم التسليم', Cancelled: 'ملغي' };
+let pendingOrderId = '';   // same id on retry, so an order is never saved twice
 
-/* ========== ORDER ID GENERATOR ========== */
-function generateOrderId() {
-  const now = new Date();
+// Format required by Code.gs: AML-yyMMdd-HHmmss-XXXXXXXX
+function newOrderId() {
+  let d = new Date(), two = n => String(n).padStart(2, '0');
+  let random = [...crypto.getRandomValues(new Uint8Array(4))].map(b => b.toString(16).padStart(2, '0')).join('').toUpperCase();
+  return 'AML-' + two(d.getFullYear() % 100) + two(d.getMonth() + 1) + two(d.getDate()) + '-' +
+    two(d.getHours()) + two(d.getMinutes()) + two(d.getSeconds()) + '-' + random;
+}
+let sendingOrder = false;
 
-  const pad = n => String(n).padStart(2, '0');
-
-  const datePart =
-    String(now.getFullYear()).slice(-2) +
-    pad(now.getMonth() + 1) +
-    pad(now.getDate()) + '-' +
-    pad(now.getHours()) +
-    pad(now.getMinutes()) +
-    pad(now.getSeconds());
-
-  let randomPart = '';
-
-  if (window.crypto && window.crypto.getRandomValues) {
-    const bytes = new Uint8Array(4);
-    window.crypto.getRandomValues(bytes);
-
-    randomPart = Array.from(bytes)
-      .map(b => b.toString(16).padStart(2, '0'))
-      .join('')
-      .toUpperCase();
-  } else {
-    randomPart = Math.floor(Math.random() * 0xFFFFFFFF)
-      .toString(16)
-      .padStart(8, '0')
-      .toUpperCase();
-  }
-
-  return 'AML-' + datePart + '-' + randomPart;
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 }
 
-
-/* ========== COPY ORDER ID ========== */
-function copyOrderId() {
-  const el = document.getElementById('successOrderId');
-  if (!el) return;
-
-  const id = el.textContent.trim();
-  if (!id) return;
-
-  const copied = () => showToast('تم نسخ رقم الطلب ✓');
-
-  if (navigator.clipboard && navigator.clipboard.writeText) {
-    navigator.clipboard.writeText(id).then(copied).catch(() => {
-      fallbackCopyOrderId(id);
-    });
-  } else {
-    fallbackCopyOrderId(id);
-  }
-}
-
-function fallbackCopyOrderId(id) {
-  const ta = document.createElement('textarea');
-  ta.value = id;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-
-  document.body.appendChild(ta);
-  ta.select();
-
+// Reads the reply, so success is shown only when the order is really saved
+async function orderApi(payload) {
+  if (typeof API_URL === 'undefined' || !API_URL) throw new Error('تعذر الاتصال بنظام الطلبات');
+  let res;
   try {
-    document.execCommand('copy');
-    showToast('تم نسخ رقم الطلب ✓');
-  } catch (e) {
-    showToast('تعذر النسخ، يمكنك تحديد الرقم ونسخه');
-  }
-
-  document.body.removeChild(ta);
-}
-
-
-/* ========== SEND ORDER TO GOOGLE APPS SCRIPT ========== */
-async function doCheckout() {
-  if (!cart.length) {
-    showToast('السلة فارغة');
-    return;
-  }
-
-  if (typeof API_URL === 'undefined' || !API_URL) {
-    showToast('تعذر الاتصال بنظام الطلبات');
-    return;
-  }
-
-  const btn = document.getElementById('submitOrderBtn');
-
-  if (btn) {
-    btn.disabled = true;
-    btn.textContent = 'جارٍ إرسال الطلب...';
-  }
-
-  // Generate the ID before sending the order
-  const orderId = generateOrderId();
-
-  const payload = {
-    action: 'submitOrder',
-    orderId: orderId,
-    customer: {
-      name: document.getElementById('sh-name').value.trim(),
-      phone1: document.getElementById('sh-phone1').value.trim(),
-      phone2: document.getElementById('sh-phone2').value.trim(),
-      governorate: document.getElementById('sh-gov').value,
-      address: document.getElementById('sh-address').value.trim(),
-      color: document.getElementById('sh-color').value.trim()
-    },
-    items: cart.map(i => ({
-      name: i.name,
-      size: i.size,
-      qty: i.qty,
-      price: i.price
-    }))
-  };
-
-  try {
-    await fetch(API_URL, {
+    res = await (await fetch(API_URL, {
       method: 'POST',
-      mode: 'no-cors',
-      headers: {
-        'Content-Type': 'text/plain;charset=utf-8'
-      },
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify(payload)
-    });
+    })).json();
+  } catch (e) { throw new Error('تعذر الاتصال، تأكدي من النت وحاولي مرة تانية'); }
+  if (!res.ok) throw new Error(res.error);
+  return res;
+}
 
-    // Display the same ID that was sent to Google Sheets
-    const orderIdElement = document.getElementById('successOrderId');
+async function doCheckout() {
+  if (!cart.length || sendingOrder) return;
+  const btn = document.getElementById('submitOrderBtn');
+  const label = btn.querySelector('.platform-btn-label');
+  const value = id => document.getElementById(id).value.trim();
+  sendingOrder = true;
+  btn.disabled = true;
+  label.textContent = 'جارٍ إرسال الطلب...';
+  pendingOrderId = pendingOrderId || newOrderId();
 
-    if (orderIdElement) {
-      orderIdElement.textContent = orderId;
+  try {
+    let orderId = pendingOrderId;
+    try {
+      const res = await orderApi({
+        action: 'submitOrder',
+        orderId,
+        customer: {
+          name: value('sh-name'), phone1: value('sh-phone1'), phone2: value('sh-phone2'),
+          governorate: value('sh-gov'), address: value('sh-address'), color: value('sh-color')
+        },
+        items: cart.map(i => ({ name: i.name, size: i.size, qty: i.qty, price: i.price }))
+      });
+      if (!res.orderId) throw new Error('الطلب متسجلش، تواصلي معنا');
+      orderId = res.orderId;
+    } catch (error) {
+      // "already used" means an earlier attempt was saved but its reply got lost
+      if (!error.message.includes('مستخدم بالفعل')) throw error;
     }
-
+    pendingOrderId = '';
+    try { localStorage.setItem('aml_last_order', orderId); } catch (e) {}
     cart = [];
     saveCart(cart);
     renderCart();
-
     closeCheckout();
     closeCart();
-
-    const ov = document.getElementById('successWa');
-    ov.classList.add('show');
-
-    setTimeout(() => {
-      ov.classList.remove('show');
-    }, 8000);
-
+    document.getElementById('doneOrderId').textContent = orderId;
+    document.getElementById('orderDone').classList.add('open');
   } catch (error) {
-    console.error('Order submission error:', error);
-    showToast('تعذر إرسال الطلب، حاولي مرة أخرى');
-
+    showToast(error.message);
   } finally {
-    if (btn) {
-      btn.disabled = false;
-      btn.innerHTML = `
-        <div style="font-size:1.5rem">🛍️</div>
-        <div>
-          <div class="platform-btn-label">تأكيد وإرسال الطلب</div>
-          <div class="platform-btn-desc">سيتم تسجيل طلبك وإرسال إشعار للمتجر</div>
-        </div>`;
-    }
+    sendingOrder = false;
+    btn.disabled = false;
+    label.textContent = 'تأكيد وإرسال الطلب';
   }
 }
 
+function copyText(text) {
+  let fallback = () => {
+    let ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+    return ok;
+  };
+  let report = ok => showToast(ok ? 'تم نسخ رقم الطلب ✓' : 'انسخي الرقم يدوياً');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(text).then(() => report(true), () => report(fallback()));
+  } else report(fallback());
+}
 
-/* ========== COPY PAYMENT PHONE NUMBER ========== */
+function openTracking() {
+  let last = '';
+  try { last = localStorage.getItem('aml_last_order') || ''; } catch (e) {}
+  let input = document.getElementById('trackInput');
+  if (!input.value) input.value = last;
+  document.getElementById('trackResult').innerHTML = '';
+  document.getElementById('trackModal').classList.add('open');
+}
+
+async function trackOrder(event) {
+  event.preventDefault();
+  let box = document.getElementById('trackResult');
+  let button = document.getElementById('trackBtn');
+  let id = document.getElementById('trackInput').value.trim().toUpperCase();
+  if (!id) return;
+  button.disabled = true;
+  box.innerHTML = '<p class="modal-sub">جاري البحث...</p>';
+  try {
+    let res;
+    try {
+      res = await (await fetch(API_URL + '?action=trackOrder&orderId=' + encodeURIComponent(id))).json();
+    } catch (e) { throw new Error('تعذر الاتصال، تأكدي من النت وحاولي مرة تانية'); }
+    if (!res.ok || !res.order) throw new Error(res.error || 'تعذر عرض حالة الطلب');
+    let order = res.order;
+    let steps = ['New', 'Processing', 'Shipped', 'Delivered'];
+    let current = steps.indexOf(order.status);
+    box.innerHTML = (current < 0
+      ? `<ol class="track-steps"><li class="current">${escapeHtml(order.statusLabel)}</li></ol>`
+      : `<ol class="track-steps">${steps.map((s, i) => `
+          <li class="${i <= current ? 'done' : ''}${i === current ? ' current' : ''}">${ORDER_STATUS[s]}</li>`).join('')}</ol>`) + `
+      <p class="track-date">تاريخ الطلب: <bdi dir="ltr">${escapeHtml(order.createdAt)}</bdi></p>
+      <p class="track-date">آخر تحديث: <bdi dir="ltr">${escapeHtml(order.updatedAt)}</bdi></p>`;
+  } catch (error) {
+    box.innerHTML = `<p class="field-err show">${escapeHtml(error.message)}</p>`;
+  } finally { button.disabled = false; }
+}
+
 function copyPhoneNum() {
   let num = '01211523707';
-
   let go = () => {
     document.getElementById('copyPayTitle').textContent = 'تم نسخ الرقم 📋';
-
     let t = document.getElementById('copyPayToast');
     t.classList.add('show');
-
     setTimeout(() => t.classList.remove('show'), 3000);
   };
-
   if (navigator.clipboard && navigator.clipboard.writeText) {
     navigator.clipboard.writeText(num).then(go).catch(go);
   } else {
     let ta = document.createElement('textarea');
-    ta.value = num;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-
-    document.body.appendChild(ta);
-    ta.select();
-
-    try {
-      document.execCommand('copy');
-    } catch(e) {}
-
-    document.body.removeChild(ta);
-    go();
+    ta.value = num; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch(e) {}
+    document.body.removeChild(ta); go();
   }
 }
 
-
 /* ========== TOAST ========== */
 let toastT;
-
 function showToast(msg) {
   let t = document.getElementById('toast');
-  t.textContent = msg;
-  t.classList.add('show');
-
+  t.textContent = msg; t.classList.add('show');
   clearTimeout(toastT);
-
   toastT = setTimeout(() => t.classList.remove('show'), 2400);
 }
-
 
 /* ========== SEARCH ========== */
 function handleSearch(val) {
   document.getElementById('searchClear').classList.toggle('show', val.length > 0);
-
-  if (val.trim().length === 0) {
-    closeSearch();
-    return;
-  }
-
+  if (val.trim().length === 0) { closeSearch(); return; }
   showSearchDropdown();
-
   let q = val.trim().toLowerCase();
-  let results = getAllProducts().filter(p =>
-    p.name.toLowerCase().includes(q) || p.badge.includes(q)
-  );
-
+  let results = getAllProducts().filter(p => p.name.toLowerCase().includes(q) || p.badge.includes(q));
   let list = document.getElementById('searchResults');
-
   if (!results.length) {
     list.innerHTML = '<div class="search-no-results">لا توجد نتائج لـ "' + val + '"</div>';
   } else {
@@ -479,61 +373,42 @@ function handleSearch(val) {
       </div>`).join('');
   }
 }
-
 function showSearchDropdown() {
   let val = document.getElementById('searchInput').value.trim();
   if (!val) return;
-
   document.getElementById('searchDropdown').classList.add('show');
   document.getElementById('searchBackdrop').classList.add('show');
 }
-
 function closeSearch() {
   document.getElementById('searchDropdown').classList.remove('show');
   document.getElementById('searchBackdrop').classList.remove('show');
 }
-
 function clearSearch() {
   document.getElementById('searchInput').value = '';
   document.getElementById('searchClear').classList.remove('show');
   closeSearch();
 }
 
-
 /* ========== MOBILE MENU ========== */
 function toggleMobileMenu(e) {
   if (e) e.stopPropagation();
-
-  let m = document.getElementById('mobileMenu');
+  let m   = document.getElementById('mobileMenu');
   let btn = document.getElementById('hamburgerBtn');
   let isOpen = m.classList.toggle('open');
-
   btn.innerHTML = isOpen
     ? '<i class="ti ti-x" aria-hidden="true"></i>'
     : '<i class="ti ti-menu-2" aria-hidden="true"></i>';
 }
-
 function closeMobileMenu() {
   document.getElementById('mobileMenu').classList.remove('open');
-
-  document.getElementById('hamburgerBtn').innerHTML =
-    '<i class="ti ti-menu-2" aria-hidden="true"></i>';
+  document.getElementById('hamburgerBtn').innerHTML = '<i class="ti ti-menu-2" aria-hidden="true"></i>';
 }
-
 document.addEventListener('click', function(e) {
   let menu = document.getElementById('mobileMenu');
-  let btn = document.getElementById('hamburgerBtn');
-
-  if (
-    menu &&
-    menu.classList.contains('open') &&
-    !menu.contains(e.target) &&
-    !btn.contains(e.target)
-  ) {
+  let btn  = document.getElementById('hamburgerBtn');
+  if (menu && menu.classList.contains('open') && !menu.contains(e.target) && !btn.contains(e.target))
     closeMobileMenu();
-  }
 });
-
 
 /* ========== SCROLL TO TOP ========== */
 window.addEventListener('scroll', () => {
@@ -541,11 +416,9 @@ window.addEventListener('scroll', () => {
   if (btn) btn.classList.toggle('show', window.scrollY > 300);
 });
 
-
 /* ========== SHARED NAV HTML ========== */
 function buildNav() {
   let currentPage = location.pathname.split('/').pop() || 'index.html';
-
   document.getElementById('navPlaceholder').innerHTML = `
   <nav id="navbar">
     <a class="nav-logo" href="index.html">
@@ -561,6 +434,7 @@ function buildNav() {
       <a class="nav-link" href="index.html">المتجر</a>
       <a class="nav-link" href="about.html">من نحن</a>
       <a class="nav-link" href="index.html#social">تواصلي معنا</a>
+      <button class="nav-link" onclick="openTracking()">تتبع طلبك</button>
       <button class="nav-wish" onclick="openWishlist()">
         <i class="ti ti-heart" aria-hidden="true"></i> <span class="wish-label">المفضلة</span> <span class="wish-badge" id="wishCount">0</span>
       </button>
@@ -582,6 +456,9 @@ function buildNav() {
     <a class="mobile-menu-link" href="index.html#social" onclick="closeMobileMenu()">
       تواصلي معنا <i class="ti ti-message-circle" aria-hidden="true"></i>
     </a>
+    <button class="mobile-menu-link" onclick="closeMobileMenu();openTracking()">
+      تتبع طلبك <i class="ti ti-truck-delivery" aria-hidden="true"></i>
+    </button>
     <div class="mobile-menu-divider"></div>
     <div style="padding:8px 16px 2px">
       <div style="display:flex;gap:10px">
@@ -602,7 +479,6 @@ function buildNav() {
   </div>`;
 }
 
-
 /* ========== SHARED DRAWERS / MODALS HTML ========== */
 function buildDrawers() {
   document.getElementById('drawersPlaceholder').innerHTML = `
@@ -614,7 +490,6 @@ function buildDrawers() {
     </div>
     <div class="wish-items-wrap" id="wishItems"></div>
   </div>
-
   <!-- CART DRAWER -->
   <div class="backdrop" id="backdrop" onclick="closeCart();closeWishlist()"></div>
   <div class="cart-drawer" id="cartDrawer">
@@ -628,35 +503,17 @@ function buildDrawers() {
       <button class="checkout-btn" onclick="openCheckout()">🛍️ إتمام الطلب</button>
     </div>
   </div>
-
   <!-- CHECKOUT MODAL -->
   <div class="modal-bg" id="checkoutModal">
     <div class="modal-box">
       <button class="modal-close-top" onclick="closeCheckout()" title="إغلاق">✕</button>
-
       <div id="step-ship">
         <p class="modal-title">بيانات الشحن</p>
         <p class="modal-sub">يرجى ملء البيانات لإتمام الطلب</p>
-
-        <div class="field-group">
-          <label class="field-label">الاسم ثلاثي <span class="req">*</span></label>
-          <input class="field-input" id="sh-name" type="text" placeholder="فاطمة محمد علي">
-          <p class="field-err" id="err-name">يرجى كتابة الاسم ثلاثياً</p>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label">موبايل 1 <span class="req">*</span></label>
-          <input class="field-input" id="sh-phone1" type="tel" placeholder="01xxxxxxxxx">
-          <p class="field-err" id="err-phone1">أدخلي رقم موبايل صحيح</p>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label">موبايل 2 <span class="opt">(اختياري)</span></label>
-          <input class="field-input" id="sh-phone2" type="tel" placeholder="01xxxxxxxxx">
-        </div>
-
-        <div class="field-group">
-          <label class="field-label">المحافظة <span class="req">*</span></label>
+        <div class="field-group"><label class="field-label">الاسم ثلاثي <span class="req">*</span></label><input class="field-input" id="sh-name" type="text" placeholder="فاطمة محمد علي"><p class="field-err" id="err-name">يرجى كتابة الاسم ثلاثياً</p></div>
+        <div class="field-group"><label class="field-label">موبايل 1 <span class="req">*</span></label><input class="field-input" id="sh-phone1" type="tel" placeholder="01xxxxxxxxx"><p class="field-err" id="err-phone1">أدخلي رقم موبايل صحيح</p></div>
+        <div class="field-group"><label class="field-label">موبايل 2 <span class="opt">(اختياري)</span></label><input class="field-input" id="sh-phone2" type="tel" placeholder="01xxxxxxxxx"></div>
+        <div class="field-group"><label class="field-label">المحافظة <span class="req">*</span></label>
           <select class="field-input" id="sh-gov">
             <option value="">اختاري المحافظة</option>
             <option>القاهرة</option><option>الجيزة</option><option>الاسكندرية</option>
@@ -671,22 +528,10 @@ function buildDrawers() {
           </select>
           <p class="field-err" id="err-gov">يرجى اختيار المحافظة</p>
         </div>
-
-        <div class="field-group">
-          <label class="field-label">العنوان <span class="req">*</span></label>
-          <textarea class="field-input field-textarea" id="sh-address" placeholder="الشارع، المنطقة، رقم المبنى..."></textarea>
-          <p class="field-err" id="err-address">يرجى كتابة العنوان</p>
-        </div>
-
-        <div class="field-group">
-          <label class="field-label">اللون المطلوب <span class="req">*</span></label>
-          <input class="field-input" id="sh-color" type="text" placeholder="اسود، بيج، كحلي...">
-          <p class="field-err" id="err-color">يرجى كتابة اللون</p>
-        </div>
-
+        <div class="field-group"><label class="field-label">العنوان <span class="req">*</span></label><textarea class="field-input field-textarea" id="sh-address" placeholder="الشارع، المنطقة، رقم المبنى..."></textarea><p class="field-err" id="err-address">يرجى كتابة العنوان</p></div>
+        <div class="field-group"><label class="field-label">اللون المطلوب <span class="req">*</span></label><input class="field-input" id="sh-color" type="text" placeholder="اسود، بيج، كحلي..."><p class="field-err" id="err-color">يرجى كتابة اللون</p></div>
         <button class="next-btn" onclick="goStep2()">التالي ← إرسال الطلب</button>
         <button class="cancel-btn" onclick="closeCheckout()">إلغاء</button>
-
         <div class="pay-info-box">
           <p class="pay-info-title">متاح الدفع عبر</p>
           <div class="pay-methods">
@@ -699,9 +544,7 @@ function buildDrawers() {
               <span>اورانج كاش</span>
             </div>
           </div>
-
-          <p class="pay-info-num">
-            باستخدام رقم الهاتف الآتي<br>
+          <p class="pay-info-num">باستخدام رقم الهاتف الآتي<br>
             <span class="pay-num-row">
               <strong>01211523707</strong>
               <button class="copy-num-btn" onclick="copyPhoneNum()" title="نسخ الرقم">
@@ -711,24 +554,20 @@ function buildDrawers() {
           </p>
         </div>
       </div>
-
       <div id="step-platform" style="display:none">
         <button class="back-btn" onclick="goStep1()">← رجوع</button>
         <p class="modal-title">إرسال الطلب</p>
-
         <button class="platform-btn" id="submitOrderBtn" onclick="doCheckout()">
           <div style="font-size:1.5rem">🛍️</div>
           <div>
             <div class="platform-btn-label">تأكيد وإرسال الطلب</div>
-            <div class="platform-btn-desc">سيتم تسجيل طلبك وإرسال إشعار للمتجر</div>
+            <div class="platform-btn-desc">سيتم تسجيل طلبك وهيظهر لك رقم الطلب</div>
           </div>
         </button>
-
         <button class="cancel-btn" onclick="closeCheckout()">إلغاء</button>
       </div>
     </div>
   </div>
-
   <!-- SIZE WARN MODAL -->
   <div class="modal-bg" id="sizeWarn" onclick="this.classList.remove('open')">
     <div class="modal-box size-warn-box" onclick="event.stopPropagation()">
@@ -738,70 +577,29 @@ function buildDrawers() {
       <button onclick="document.getElementById('sizeWarn').classList.remove('open')" style="padding:10px 28px;background:var(--espresso);color:white;border:none;border-radius:12px;font-family:'Tajawal',sans-serif;font-size:.95rem;font-weight:700;cursor:pointer">حسناً</button>
     </div>
   </div>
-
   <!-- ORDER SUCCESS -->
-  <div class="success-screen" id="successWa">
-    <div class="success-card">
-      <div style="font-size:3rem;margin-bottom:12px">❤️</div>
-
-      <h2>تم استلام طلبك بنجاح!</h2>
-
-      <p style="margin:12px 0;color:var(--muted)">
-        شكراً لاختيارك AML Modest Clothes
-      </p>
-
-      <div style="
-        background:var(--sand);
-        border-radius:16px;
-        padding:18px;
-        margin:20px 0;
-      ">
-        <p style="font-size:.85rem;color:var(--muted);margin-bottom:10px">
-          رقم طلبك ORDER ID
-        </p>
-
-        <strong
-          id="successOrderId"
-          dir="ltr"
-          style="
-            display:block;
-            font-size:1.25rem;
-            color:var(--espresso);
-            letter-spacing:1px;
-            word-break:break-all;
-            margin-bottom:15px;
-          "
-        ></strong>
-
-        <button
-          onclick="copyOrderId()"
-          style="
-            background:var(--espresso);
-            color:white;
-            border:none;
-            border-radius:12px;
-            padding:12px 22px;
-            font-family:'Tajawal',sans-serif;
-            font-size:.95rem;
-            font-weight:700;
-            cursor:pointer;
-          "
-        >
-          <i class="ti ti-copy"></i>
-          نسخ رقم الطلب
-        </button>
-      </div>
-
-      <p style="font-size:.85rem;color:var(--muted);line-height:1.8">
-        احتفظي برقم الطلب لمتابعة حالته من زر «تتبع طلبك» في الموقع.
-      </p>
-
-      <div class="success-prog">
-        <div class="success-fill"></div>
-      </div>
+  <div class="modal-bg" id="orderDone" style="z-index:1500">
+    <div class="modal-box order-box">
+      <p class="modal-title">تم إرسال طلبك بنجاح ❤️</p>
+      <p class="modal-sub">احتفظي برقم الطلب علشان تتابعي حالته</p>
+      <div class="order-id" id="doneOrderId" dir="ltr"></div>
+      <button class="next-btn" onclick="copyText(document.getElementById('doneOrderId').textContent)"><i class="ti ti-copy" aria-hidden="true"></i> نسخ رقم الطلب</button>
+      <button class="cancel-btn" onclick="document.getElementById('orderDone').classList.remove('open')">إغلاق</button>
     </div>
   </div>
-
+  <!-- ORDER TRACKING -->
+  <div class="modal-bg" id="trackModal" style="z-index:1500">
+    <div class="modal-box order-box">
+      <p class="modal-title">تتبع طلبك</p>
+      <p class="modal-sub">اكتبي رقم الطلب</p>
+      <form onsubmit="trackOrder(event)">
+        <input class="field-input track-input" id="trackInput" dir="ltr" placeholder="AML-000000-000000-XXXXXXXX" maxlength="40" autocomplete="off">
+        <button class="next-btn" id="trackBtn">عرض حالة الطلب</button>
+      </form>
+      <div id="trackResult" aria-live="polite"></div>
+      <button class="cancel-btn" onclick="document.getElementById('trackModal').classList.remove('open')">إغلاق</button>
+    </div>
+  </div>
   <!-- COPY PAY TOAST -->
   <div class="copy-pay-toast" id="copyPayToast">
     <div class="copy-pay-icon">✅</div>
@@ -810,14 +608,9 @@ function buildDrawers() {
       <div class="copy-pay-sub">بعد إرسال الرسالة لنا برجاء إرسال سكرين شوت بالتحويل</div>
     </div>
   </div>
-
   <div class="toast" id="toast"></div>
-
-  <button class="scroll-top" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="العودة للأعلى">
-    <i class="ti ti-arrow-up" aria-hidden="true"></i>
-  </button>`;
+  <button class="scroll-top" id="scrollTopBtn" onclick="window.scrollTo({top:0,behavior:'smooth'})" title="العودة للأعلى"><i class="ti ti-arrow-up" aria-hidden="true"></i></button>`;
 }
-
 
 /* ========== INIT ========== */
 function initPage() {
