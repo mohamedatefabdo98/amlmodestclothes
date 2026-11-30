@@ -747,3 +747,5 @@ footer{background:#1A0F08;color:rgba(255,255,255,.35);text-align:center;padding:
 .admin-crop{width:min(100%,270px);margin:0 auto 12px;touch-action:none;cursor:grab;border:2px solid var(--gold)}
 .admin-crop img{width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none}
 #cropZoom{display:block;width:100%;margin-bottom:12px;direction:ltr}
+.card-link{display:block;width:100%;height:100%}
+.card-name a{display:block;color:inherit;text-decoration:none}
