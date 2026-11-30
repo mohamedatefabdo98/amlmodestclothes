@@ -160,17 +160,12 @@ function closeWishlist() {
 /* ========== CHECKOUT ========== */
 function openCheckout() {
   if (!cart.length) return;
-  goStep1();
   document.getElementById('checkoutModal').classList.add('open');
 }
 function closeCheckout() {
   document.getElementById('checkoutModal').classList.remove('open');
 }
-function goStep1() {
-  document.getElementById('step-ship').style.display = 'block';
-  document.getElementById('step-platform').style.display = 'none';
-}
-function goStep2() {
+function confirmOrder() {
   let valid = true;
   let fields = [
     {id:'sh-name',    err:'err-name',    ok: v => v.trim().split(/\s+/).length >= 3},
@@ -187,8 +182,7 @@ function goStep2() {
     if (!ok) valid = false;
   });
   if (!valid) return;
-  document.getElementById('step-ship').style.display = 'none';
-  document.getElementById('step-platform').style.display = 'block';
+  doCheckout();
 }
 
 /* ========== ORDERS ========== */
@@ -226,12 +220,11 @@ async function orderApi(payload) {
 
 async function doCheckout() {
   if (!cart.length || sendingOrder) return;
-  const btn = document.getElementById('submitOrderBtn');
-  const label = btn.querySelector('.platform-btn-label');
+  const btn = document.getElementById('confirmOrderBtn');
   const value = id => document.getElementById(id).value.trim();
   sendingOrder = true;
   btn.disabled = true;
-  label.textContent = 'جارٍ إرسال الطلب...';
+  btn.textContent = 'جارٍ تأكيد الطلب...';
   pendingOrderId = pendingOrderId || newOrderId();
 
   try {
@@ -266,7 +259,7 @@ async function doCheckout() {
   } finally {
     sendingOrder = false;
     btn.disabled = false;
-    label.textContent = 'تأكيد وإرسال الطلب';
+    btn.textContent = 'تأكيد الطلب';
   }
 }
 
@@ -530,7 +523,7 @@ function buildDrawers() {
         </div>
         <div class="field-group"><label class="field-label">العنوان <span class="req">*</span></label><textarea class="field-input field-textarea" id="sh-address" placeholder="الشارع، المنطقة، رقم المبنى..."></textarea><p class="field-err" id="err-address">يرجى كتابة العنوان</p></div>
         <div class="field-group"><label class="field-label">اللون المطلوب <span class="req">*</span></label><input class="field-input" id="sh-color" type="text" placeholder="اسود، بيج، كحلي..."><p class="field-err" id="err-color">يرجى كتابة اللون</p></div>
-        <button class="next-btn" onclick="goStep2()">التالي ← إرسال الطلب</button>
+        <button class="next-btn" id="confirmOrderBtn" onclick="confirmOrder()">تأكيد الطلب</button>
         <button class="cancel-btn" onclick="closeCheckout()">إلغاء</button>
         <div class="pay-info-box">
           <p class="pay-info-title">متاح الدفع عبر</p>
@@ -553,18 +546,6 @@ function buildDrawers() {
             </span>
           </p>
         </div>
-      </div>
-      <div id="step-platform" style="display:none">
-        <button class="back-btn" onclick="goStep1()">← رجوع</button>
-        <p class="modal-title">إرسال الطلب</p>
-        <button class="platform-btn" id="submitOrderBtn" onclick="doCheckout()">
-          <div style="font-size:1.5rem">🛍️</div>
-          <div>
-            <div class="platform-btn-label">تأكيد وإرسال الطلب</div>
-            <div class="platform-btn-desc">سيتم تسجيل طلبك وهيظهر لك رقم الطلب</div>
-          </div>
-        </button>
-        <button class="cancel-btn" onclick="closeCheckout()">إلغاء</button>
       </div>
     </div>
   </div>

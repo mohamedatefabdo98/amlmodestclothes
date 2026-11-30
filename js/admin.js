@@ -151,7 +151,12 @@
     let orders = [], filter = 'all';
     screen('الأوردرات', `
       <div class="adm-chips" id="orderChips"></div>
-      <input class="adm-input" id="orderSearch" type="search" placeholder="رقم الطلب أو الإسم أو الموبايل">
+      <div class="adm-dates">
+        <label>اليوم<select class="adm-input" id="fDay"></select></label>
+        <label>الشهر<select class="adm-input" id="fMonth"></select></label>
+        <label>السنة<select class="adm-input" id="fYear"></select></label>
+      </div>
+      <button type="button" class="adm-btn small" id="fClear">${icon('filter-off')} عرض كل التواريخ</button>
       <p class="adm-error" id="adminErr" role="alert"></p>
       <div id="orderList"></div>`,
       `<button type="button" class="adm-btn primary" id="refreshBtn">${icon('refresh')} تحديث الطلبات</button>`,
@@ -162,12 +167,16 @@
 
     function render() {
       if (!list.isConnected) return;
-      let query = $('orderSearch').value.trim().toLowerCase();
-      let count = s => orders.filter(o => o.status === s).length;
-      $('orderChips').innerHTML = [['all', 'الكل', orders.length], ...Object.entries(ORDER_STATUS).map(([k, v]) => [k, v, count(k)])]
+      // createdAt looks like "2026-11-30 23:10"
+      let [year, month, day] = ['fYear', 'fMonth', 'fDay'].map(id => $(id).value);
+      let inDate = orders.filter(o => {
+        let [y, m, d] = String(o.createdAt).slice(0, 10).split('-');
+        return (!year || y === year) && (!month || m === month) && (!day || d === day);
+      });
+      let count = s => inDate.filter(o => o.status === s).length;
+      $('orderChips').innerHTML = [['all', 'الكل', inDate.length], ...Object.entries(ORDER_STATUS).map(([k, v]) => [k, v, count(k)])]
         .map(([k, v, n]) => `<button type="button" data-filter="${k}" class="${k === filter ? 'active' : ''}">${v} (${n})</button>`).join('');
-      let shown = orders.filter(o => (filter === 'all' || o.status === filter) &&
-        [o.orderId, o.name, o.phone1, o.phone2].join(' ').toLowerCase().includes(query));
+      let shown = inDate.filter(o => filter === 'all' || o.status === filter);
       list.innerHTML = shown.map(o => `
         <article class="adm-order">
           <div class="adm-order-head"><strong dir="ltr">${escapeHtml(o.orderId)}</strong><span class="adm-tag ${escapeHtml(o.status)}">${ORDER_STATUS[o.status] || ''}</span></div>
@@ -199,23 +208,48 @@
       });
     }
 
-    async function load() {
+    function options(id, values, text) {
+      let select = $(id), current = select.value;
+      select.innerHTML = '<option value="">الكل</option>' +
+        values.map(v => `<option value="${escapeHtml(v)}">${escapeHtml(text(v))}</option>`).join('');
+      select.value = values.includes(current) ? current : '';
+    }
+    function fillDates() {
+      let two = n => String(n).padStart(2, '0');
+      let years = [...new Set([String(new Date().getFullYear()), ...orders.map(o => String(o.createdAt).slice(0, 4))])].sort().reverse();
+      let months = ['يناير', 'فبراير', 'مارس', 'أبريل', 'مايو', 'يونيو', 'يوليو', 'أغسطس', 'سبتمبر', 'أكتوبر', 'نوفمبر', 'ديسمبر'];
+      options('fDay', Array.from({ length: 31 }, (_, i) => two(i + 1)), v => String(Number(v)));
+      options('fMonth', months.map((_, i) => two(i + 1)), v => months[v - 1]);
+      options('fYear', years, v => v);
+    }
+
+    // quiet = automatic refresh, without spinner
+    async function load(quiet) {
       let button = $('refreshBtn');
-      setLoading(button, 'جاري التحميل...');
+      if (!quiet) setLoading(button, 'جاري التحميل...');
       showError('');
       try {
         // Sheets stores phone numbers as numbers and drops the leading 0
         let phone = v => /^1\d{9}$/.test(v) ? '0' + v : v;
         orders = (await api({ action: 'ordersList', password })).orders
           .map(o => ({ ...o, phone1: phone(o.phone1), phone2: phone(o.phone2) }));
+        if (!list.isConnected) return;
+        fillDates();
         render();
       } catch (err) { if (list.isConnected) showError(err.message); }
-      finally { if (button.isConnected) setLoading(button); }
+      finally { if (!quiet && button.isConnected) setLoading(button); }
     }
 
-    $('orderSearch').oninput = render;
+    ['fDay', 'fMonth', 'fYear'].forEach(id => $(id).onchange = render);
+    $('fClear').onclick = () => { ['fDay', 'fMonth', 'fYear'].forEach(id => $(id).value = ''); render(); };
     $('refreshBtn').onclick = () => { if (!busy) load(); };
+    fillDates();
     load();
+    // New orders show up by themselves while this screen is open
+    let timer = setInterval(() => {
+      if (!list.isConnected) return clearInterval(timer);
+      if (!busy && !document.hidden && root.classList.contains('open')) load(true);
+    }, 30000);
   }
 
   function showList(startSeason) {
