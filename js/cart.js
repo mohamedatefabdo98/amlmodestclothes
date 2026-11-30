@@ -422,7 +422,7 @@ function buildNav() {
   document.getElementById('navPlaceholder').innerHTML = `
   <nav id="navbar">
     <a class="nav-logo" href="index.html">
-      <img src="https://drive.google.com/thumbnail?id=17BPc3cKKiJ9Y4uh-qiwml0-gxs0zascw&sz=w60" alt="AML" style="height:36px;width:auto" onerror="this.style.display='none'">
+      <img src="images/logo.png" alt="AML" style="height:36px;width:auto" onerror="this.style.display='none'">
       <span class="nav-logo-text">AML <span>Modest</span></span>
     </a>
     <div class="nav-search">
@@ -536,11 +536,11 @@ function buildDrawers() {
           <p class="pay-info-title">متاح الدفع عبر</p>
           <div class="pay-methods">
             <div class="pay-method-item">
-              <img src="https://drive.google.com/thumbnail?id=1wkR_HwU0cOA0OEAlNXssytpu-A40Sq5j&sz=w200" alt="انستا باي" onerror="this.style.display='none'">
+              <img src="images/instapay.png" alt="انستا باي" onerror="this.style.display='none'">
               <span>انستا باي</span>
             </div>
             <div class="pay-method-item">
-              <img src="https://drive.google.com/thumbnail?id=1VhnylI8ztHS2ru6F65egRXowghg6cxMR&sz=w200" alt="اورانج كاش" onerror="this.style.display='none'">
+              <img src="images/orange-cash.png" alt="اورانج كاش" onerror="this.style.display='none'">
               <span>اورانج كاش</span>
             </div>
           </div>
