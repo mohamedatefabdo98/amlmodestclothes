@@ -14,7 +14,7 @@ function setup() {
 }
 
 function doGet() {
-  return json_({ ok: true, products: readProducts_() });
+  return json_({ ok: true, products: readProducts_(), order: readOrder_() });
 }
 
 function doPost(e) {
@@ -23,6 +23,7 @@ function doPost(e) {
     checkPassword_(req.password);
     if (req.action === 'login') return json_({ ok: true });
     if (req.action === 'save') return json_({ ok: true, product: saveProduct_(req.product) });
+    if (req.action === 'order') return json_({ ok: true, order: saveOrder_(req.order) });
     throw new Error('طلب غير معروف');
   } catch (err) {
     return json_({ ok: false, error: String(err.message || err) });
@@ -52,13 +53,21 @@ function saveProduct_(input) {
 
   var folder = getFolder_();
   // كل صورة يا إما id موجود بالفعل، يا إما صورة جديدة base64
+  // focus = الجزء الظاهر من كل صورة [أفقي %, رأسي %, تكبير]
+  var focus = {};
+  function keep(id, f) {
+    if (f && f.length === 3) {
+      focus[id] = [clamp_(f[0], 0, 100, 50), clamp_(f[1], 0, 100, 50), clamp_(f[2], 1, 3, 1)];
+    }
+    return id;
+  }
   var ids = images.map(function (img, i) {
-    if (img.id) return String(img.id).replace(/[^\w-]/g, '');
+    if (img.id) return keep(String(img.id).replace(/[^\w-]/g, ''), img.focus);
     var blob = Utilities.newBlob(Utilities.base64Decode(img.data), 'image/jpeg',
       name + '-' + Date.now() + '-' + (i + 1) + '.jpg');
     var file = folder.createFile(blob);
     file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-    return file.getId();
+    return keep(file.getId(), img.focus);
   });
 
   var lock = LockService.getScriptLock();
@@ -67,7 +76,7 @@ function saveProduct_(input) {
     var list = readProducts_();
     var product = {
       id: input.id ? String(input.id).replace(/[^\w-]/g, '') : 'p' + Date.now(),
-      name: name, price: price, season: season, images: ids
+      name: name, price: price, season: season, images: ids, focus: focus
     };
     var index = -1;
     list.forEach(function (p, i) { if (p.id === product.id) index = i; });
@@ -77,6 +86,27 @@ function saveProduct_(input) {
   } finally {
     lock.releaseLock();
   }
+}
+
+function clamp_(value, min, max, fallback) {
+  var n = Number(value);
+  return isNaN(n) ? fallback : Math.min(max, Math.max(min, n));
+}
+
+// ترتيب ظهور الموديلات في كل قسم
+function saveOrder_(input) {
+  var order = {};
+  ['winter', 'summer'].forEach(function (season) {
+    order[season] = ((input && input[season]) || []).map(function (id) {
+      return String(id).replace(/[^\w-]/g, '');
+    });
+  });
+  PropertiesService.getScriptProperties().setProperty('ORDER', JSON.stringify(order));
+  return order;
+}
+
+function readOrder_() {
+  return JSON.parse(PropertiesService.getScriptProperties().getProperty('ORDER') || '{}');
 }
 
 function getFolder_() {
