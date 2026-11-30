@@ -738,3 +738,5 @@ footer{background:#1A0F08;color:rgba(255,255,255,.35);text-align:center;padding:
 .track-item small{display:block}
 .track-total{font-weight:700;color:var(--espresso);margin:8px 0 12px}
 @media(min-width:701px) and (max-width:1000px){nav{padding:0 12px}.nav-search{flex:0 1 130px}.nav-links{gap:2px}.nav-links .nav-link,.nav-wish,.nav-cart{padding:8px 7px;font-size:.8rem}.nav-wish .wish-label,.nav-cart .cart-label,.nav-logo-text{display:none}}
+.social-btn img{border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
+.pay-method-item img{object-fit:contain}
