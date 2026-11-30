@@ -110,3 +110,8 @@
 .adm-tag.Cancelled{background:#fdecea;color:#b03022}
 .adm-order small[dir=ltr]{display:block;text-align:right}
 .track-input::placeholder{font-size:.8rem}
+
+.adm-chips{flex-wrap:wrap;overflow:visible}
+.adm-dates{display:grid;grid-template-columns:1fr 1.4fr 1.2fr;gap:8px;margin-bottom:8px}
+.adm-dates label{font-weight:700;font-size:.85rem;color:var(--espresso)}
+.adm-dates select{padding:8px;margin-top:4px}
