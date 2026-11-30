@@ -117,7 +117,7 @@ function renderWishlist() {
   if (!wishlist.length) { wrap.innerHTML = '<p class="wish-empty-msg">المفضلة فارغة</p>'; return; }
   wrap.innerHTML = wishlist.map(w => getProductById(w.id) || w).map(p => `
     <div class="wish-item">
-      <img src="${imgUrl(p.imgId,'w120')}" alt="${p.name}" onerror="this.style.display='none'">
+      <img src="${imgUrl(p.imgId,'w120')}" style="${focusStyle(getFocus(p, p.imgId), false)}" alt="${p.name}" onerror="this.style.display='none'">
       <div style="flex:1">
         <p class="wish-item-name">${p.name}</p>
         <p class="wish-item-price">${p.price} جنيه</p>
@@ -269,7 +269,7 @@ function handleSearch(val) {
   } else {
     list.innerHTML = results.map(p => `
       <div class="search-result-item" onclick="location.href='detail.html?id=${p.id}';closeSearch()">
-        <img class="search-result-img" src="${imgUrl(p.imgId,'w120')}" alt="${p.name}" onerror="this.style.background='var(--sand2)'">
+        <img class="search-result-img" style="${focusStyle(getFocus(p, p.imgId), false)}" src="${imgUrl(p.imgId,'w120')}" alt="${p.name}" onerror="this.style.background='var(--sand2)'">
         <div>
           <p class="search-result-name">${p.name}</p>
           <p class="search-result-price">${p.price} جنيه</p>

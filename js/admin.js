@@ -2,7 +2,7 @@
 (function () {
   let password = '';
   let editing = null;   // product being edited, null = new
-  let photos = [];      // {id} existing, or {data} new (base64 jpeg)
+  let photos = [];      // {id} existing, or {data} new (base64 jpeg), plus focus [x, y, zoom]
   let busy = false;
 
   document.body.insertAdjacentHTML('beforeend', `
@@ -77,21 +77,77 @@
   }
 
   function showList() {
+    // work on a copy; nothing changes on the site until "save order" succeeds
+    let draft = { winter: [...PRODUCTS.winter], summer: [...PRODUCTS.summer] };
+    let changed = false;
     body.innerHTML = `
       <button class="back-btn" type="button" id="backBtn">← رجوع</button>
-      <p class="modal-title">اختار الموديل</p>
-      <div class="admin-list">${getAllProducts().map(p => `
-        <button type="button" class="admin-item" data-id="${p.id}">
-          <img src="${imgUrl(p.imgId, 'w120')}" alt="">
-          <span>${p.name}<small>${p.price} جنيه · ${p.badge}</small></span>
-        </button>`).join('')}</div>`;
-    $('backBtn').onclick = () => showMenu();
-    body.querySelectorAll('.admin-item').forEach(b => b.onclick = () => showForm(getProductById(b.dataset.id)));
+      <p class="modal-title">تعديل الموديلات</p>
+      <p class="modal-sub">دوس على الموديل لتعديله، أو استخدم الأسهم لتغيير ترتيب ظهوره</p>
+      <div class="admin-list" id="adminList"></div>
+      <p class="field-err" id="adminErr"></p>
+      <button class="next-btn" type="button" id="orderBtn" disabled>حفظ الترتيب</button>`;
+    $('backBtn').onclick = () => { if (!busy) showMenu(); };
+
+    function renderList() {
+      let list = $('adminList');
+      let scroll = list.scrollTop;
+      list.innerHTML = [['winter', 'الشتوي'], ['summer', 'الصيفي']].map(([s, title]) => `
+        <p class="admin-section">${title}</p>` + draft[s].map((p, i) => `
+        <div class="admin-row">
+          <button type="button" class="admin-item" data-id="${p.id}">
+            <img src="${imgUrl(p.imgId, 'w120')}" style="${focusStyle(getFocus(p, p.imgId), false)}" alt="">
+            <span>${i + 1}. ${p.name}<small>${p.price} جنيه</small></span>
+          </button>
+          <div class="admin-arrows">
+            <button type="button" data-s="${s}" data-i="${i}" data-d="-1" aria-label="لفوق" ${i ? '' : 'disabled'}>▲</button>
+            <button type="button" data-s="${s}" data-i="${i}" data-d="1" aria-label="لتحت" ${i < draft[s].length - 1 ? '' : 'disabled'}>▼</button>
+          </div>
+        </div>`).join('')).join('');
+      list.scrollTop = scroll;
+      list.querySelectorAll('.admin-item').forEach(b => b.onclick = () => {
+        if (busy) return;
+        if (changed && !confirm('الترتيب الجديد لسه متحفظش، تكمل من غير حفظ؟')) return;
+        showForm(getProductById(b.dataset.id));
+      });
+      list.querySelectorAll('[data-d]').forEach(b => b.onclick = () => {
+        if (busy) return;
+        let items = draft[b.dataset.s], i = +b.dataset.i, j = i + +b.dataset.d;
+        [items[i], items[j]] = [items[j], items[i]];
+        changed = true;
+        $('orderBtn').disabled = false;
+        $('orderBtn').textContent = 'حفظ الترتيب';
+        renderList();
+      });
+    }
+
+    $('orderBtn').onclick = async () => {
+      busy = true;
+      $('orderBtn').disabled = true;
+      $('orderBtn').textContent = 'جاري الحفظ...';
+      showError('');
+      try {
+        let res = await api({
+          action: 'order', password,
+          order: { winter: draft.winter.map(p => p.id), summer: draft.summer.map(p => p.id) }
+        });
+        applyOrder(res.order);
+        try { localStorage.setItem(ORDER_KEY, JSON.stringify(res.order)); } catch (e) {}
+        renderShop();
+        changed = false;
+        $('orderBtn').textContent = 'تم حفظ الترتيب ✓';
+      } catch (err) {
+        showError(err.message);
+        $('orderBtn').disabled = false;
+        $('orderBtn').textContent = 'حفظ الترتيب';
+      } finally { busy = false; }
+    };
+    renderList();
   }
 
   function showForm(product) {
     editing = product;
-    photos = product ? (product.images || [product.imgId]).map(id => ({ id })) : [];
+    photos = product ? (product.images || [product.imgId]).map(id => ({ id, focus: getFocus(product, id) })) : [];
     body.innerHTML = `
       <button class="back-btn" type="button" id="backBtn">← رجوع</button>
       <p class="modal-title">${product ? 'تعديل الموديل' : 'إضافة موديل جديد'}</p>
@@ -120,7 +176,7 @@
       showError('');
       $('saveBtn').disabled = true;
       for (let f of files) {
-        try { photos.push({ data: await compress(f) }); }
+        try { photos.push({ data: await compress(f), focus: [50, 50, 1] }); }
         catch (err) { showError('الملف ده مش صورة مدعومة: ' + f.name); }
       }
       renderPhotos();
@@ -133,15 +189,64 @@
   function renderPhotos() {
     $('pPhotos').innerHTML = photos.map((p, i) => `
       <div class="admin-photo">
-        <img src="${p.id ? imgUrl(p.id, 'w200') : 'data:image/jpeg;base64,' + p.data}" alt="">
+        <div class="admin-frame"><img src="${photoSrc(p, 'w200')}" style="${focusStyle(p.focus)}" alt=""></div>
+        <button type="button" class="admin-photo-main" data-crop="${i}">✂️ الجزء الظاهر</button>
         <button type="button" class="admin-photo-rm" data-rm="${i}" title="حذف الصورة">✕</button>
         ${i === 0 ? '<span>الرئيسية</span>' : `<button type="button" class="admin-photo-main" data-main="${i}">اجعلها الرئيسية</button>`}
       </div>`).join('');
+    $('pPhotos').querySelectorAll('[data-crop]').forEach(b => b.onclick = () => showCrop(photos[+b.dataset.crop]));
     $('pPhotos').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => { photos.splice(+b.dataset.rm, 1); renderPhotos(); });
     $('pPhotos').querySelectorAll('[data-main]').forEach(b => b.onclick = () => {
       photos.unshift(photos.splice(+b.dataset.main, 1)[0]);
       renderPhotos();
     });
+  }
+
+  function photoSrc(photo, size) {
+    return photo.id ? imgUrl(photo.id, size) : 'data:image/jpeg;base64,' + photo.data;
+  }
+
+  // Drag and zoom to choose what shows. The file itself is never cut.
+  function showCrop(photo) {
+    if (busy) return;
+    let f = [...photo.focus];
+    let form = $('productForm');
+    form.style.display = 'none';
+    form.insertAdjacentHTML('afterend', `
+      <div id="cropPanel">
+        <p class="modal-sub">حرك الصورة بصباعك، وكبرها بالشريط. اللي جوه الإطار هو اللي هيظهر</p>
+        <div class="admin-crop" id="cropFrame"><img id="cropImg" src="${photoSrc(photo, 'w800')}" alt="" draggable="false"></div>
+        <input type="range" id="cropZoom" min="1" max="3" step="0.05" aria-label="تكبير">
+        <button type="button" class="next-btn" id="cropOk">تمام</button>
+        <button type="button" class="back-btn" id="cropReset">إرجاع للوضع الأصلي</button>
+      </div>`);
+    let frame = $('cropFrame'), img = $('cropImg'), zoom = $('cropZoom'), last = null;
+    let back = $('backBtn'), oldBack = back.onclick;
+    let draw = () => { img.style.cssText = focusStyle(f); zoom.value = f[2]; };
+    let close = () => {
+      $('cropPanel').remove();
+      form.style.display = '';
+      back.onclick = oldBack;
+      renderPhotos();
+    };
+    back.onclick = close;
+    zoom.oninput = () => { f[2] = Number(zoom.value); draw(); };
+    frame.onpointerdown = e => { last = [e.clientX, e.clientY]; frame.setPointerCapture(e.pointerId); };
+    frame.onpointerup = frame.onpointercancel = () => { last = null; };
+    frame.onpointermove = e => {
+      if (!last || !img.naturalWidth) return;
+      let w = frame.clientWidth, h = frame.clientHeight;
+      let cover = Math.max(w / img.naturalWidth, h / img.naturalHeight);
+      [[e.clientX - last[0], img.naturalWidth * cover * f[2] - w],
+       [e.clientY - last[1], img.naturalHeight * cover * f[2] - h]].forEach(([moved, room], axis) => {
+        if (room > 0.5) f[axis] = Math.round(Math.min(100, Math.max(0, f[axis] - moved / room * 100)) * 10) / 10;
+      });
+      last = [e.clientX, e.clientY];
+      draw();
+    };
+    $('cropOk').onclick = () => { photo.focus = f; close(); };
+    $('cropReset').onclick = () => { f = [50, 50, 1]; draw(); };
+    draw();
   }
 
   // Shrink photos before upload (max 1600px) so saving is fast on mobile data
@@ -181,6 +286,7 @@
         }
       });
       mergeProducts([res.product]);
+      applyOrder(readOrder());
       let list = JSON.parse(readCache()).filter(p => p.id !== res.product.id);
       list.push(res.product);
       try { localStorage.setItem(CACHE_KEY, JSON.stringify(list)); } catch (err) {}
