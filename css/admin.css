@@ -104,12 +104,13 @@
 .adm-status button{min-height:42px;border:1.5px solid var(--sand2);border-radius:10px;background:white;font-family:'Tajawal',sans-serif;font-weight:700;color:var(--espresso);cursor:pointer}
 .adm-status button.active{background:var(--espresso);border-color:var(--espresso);color:white}
 .adm-status button:disabled{cursor:default}
+.adm-tag.Confirmed{background:#e0f4f6;color:#17656f}
+.adm-tag.OutForDelivery{background:#fff0dc;color:#8a5200}
 .adm-tag.Processing{background:#e5ecff;color:#2b4aa8}
 .adm-tag.Shipped{background:#f0e6ff;color:#5b2ea6}
 .adm-tag.Delivered{background:#e1f3e8;color:#1f7a46}
 .adm-tag.Cancelled{background:#fdecea;color:#b03022}
 .adm-order small[dir=ltr]{display:block;text-align:right}
-.track-input::placeholder{font-size:.8rem}
 
 .adm-chips{flex-wrap:wrap;overflow:visible}
 .adm-dates{display:grid;grid-template-columns:1fr 1.4fr 1.2fr;gap:8px;margin-bottom:8px}
