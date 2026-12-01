@@ -160,6 +160,11 @@ function closeWishlist() {
 /* ========== CHECKOUT ========== */
 function openCheckout() {
   if (!cart.length) return;
+  let total = cart.reduce((s, i) => s + i.price * i.qty, 0);
+  let deposit = Math.ceil(total / 2);
+  document.getElementById('depositAmount').textContent = deposit + ' جنيه';
+  document.getElementById('depositRest').textContent = 'من إجمالي ' + total + ' جنيه، والباقي ' + (total - deposit) + ' جنيه';
+  checkPayment();
   document.getElementById('checkoutModal').classList.add('open');
 }
 function closeCheckout() {
@@ -181,7 +186,7 @@ function confirmOrder() {
     document.getElementById(f.err).classList.toggle('show', !ok);
     if (!ok) valid = false;
   });
-  if (!valid) return;
+  if (!valid || !paymentReady()) return;
   doCheckout();
 }
 
@@ -218,6 +223,61 @@ async function orderApi(payload) {
   return res;
 }
 
+/* ===== Deposit (half of the total) ===== */
+let receiptData = '';   // compressed screenshot, base64 jpeg
+
+function paymentReady() {
+  return !!document.querySelector('[name="payMethod"]:checked') &&
+    document.getElementById('pay-sender').value.trim().length >= 3 && !!receiptData;
+}
+
+function checkPayment() {
+  let ready = paymentReady();
+  document.getElementById('confirmOrderBtn').disabled = !ready || sendingOrder;
+  document.getElementById('payHint').hidden = ready;
+}
+
+async function pickReceipt(input) {
+  let file = input.files[0];
+  let preview = document.getElementById('receiptPreview');
+  receiptData = '';
+  preview.hidden = true;
+  checkPayment();
+  if (!file) return;
+  let url = URL.createObjectURL(file);
+  try {
+    let img = new Image();
+    img.src = url;
+    await img.decode();
+    let scale = Math.min(1, 1400 / Math.max(img.width, img.height));
+    let canvas = document.createElement('canvas');
+    canvas.width = Math.round(img.width * scale);
+    canvas.height = Math.round(img.height * scale);
+    let ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+    let dataUrl = canvas.toDataURL('image/jpeg', 0.8);
+    receiptData = dataUrl.split(',')[1];
+    preview.src = dataUrl;
+    preview.hidden = false;
+  } catch (e) {
+    input.value = '';
+    showToast('الملف ده مش صورة مدعومة');
+  } finally {
+    URL.revokeObjectURL(url);
+    checkPayment();
+  }
+}
+
+function resetPayment() {
+  receiptData = '';
+  document.querySelectorAll('[name="payMethod"]').forEach(r => r.checked = false);
+  document.getElementById('pay-sender').value = '';
+  document.getElementById('pay-receipt').value = '';
+  document.getElementById('receiptPreview').hidden = true;
+}
+
 async function doCheckout() {
   if (!cart.length || sendingOrder) return;
   const btn = document.getElementById('confirmOrderBtn');
@@ -237,7 +297,12 @@ async function doCheckout() {
           name: value('sh-name'), phone1: value('sh-phone1'), phone2: value('sh-phone2'),
           governorate: value('sh-gov'), address: value('sh-address'), color: value('sh-color')
         },
-        items: cart.map(i => ({ name: i.name, size: i.size, qty: i.qty, price: i.price }))
+        items: cart.map(i => ({ name: i.name, size: i.size, qty: i.qty, price: i.price })),
+        payment: {
+          method: document.querySelector('[name="payMethod"]:checked').value,
+          sender: value('pay-sender'),
+          receipt: receiptData
+        }
       });
       if (!res.orderId) throw new Error('الطلب متسجلش، تواصلي معنا');
       orderId = res.orderId;
@@ -248,6 +313,7 @@ async function doCheckout() {
     pendingOrderId = '';
     try { localStorage.setItem('aml_last_order', orderId); } catch (e) {}
     cart = [];
+    resetPayment();
     saveCart(cart);
     renderCart();
     closeCheckout();
@@ -260,6 +326,7 @@ async function doCheckout() {
     sendingOrder = false;
     btn.disabled = false;
     btn.textContent = 'تأكيد الطلب';
+    checkPayment();
   }
 }
 
@@ -523,29 +590,39 @@ function buildDrawers() {
         </div>
         <div class="field-group"><label class="field-label">العنوان <span class="req">*</span></label><textarea class="field-input field-textarea" id="sh-address" placeholder="الشارع، المنطقة، رقم المبنى..."></textarea><p class="field-err" id="err-address">يرجى كتابة العنوان</p></div>
         <div class="field-group"><label class="field-label">اللون المطلوب <span class="req">*</span></label><input class="field-input" id="sh-color" type="text" placeholder="اسود، بيج، كحلي..."><p class="field-err" id="err-color">يرجى كتابة اللون</p></div>
-        <button class="next-btn" id="confirmOrderBtn" onclick="confirmOrder()">تأكيد الطلب</button>
-        <button class="cancel-btn" onclick="closeCheckout()">إلغاء</button>
         <div class="pay-info-box">
-          <p class="pay-info-title">متاح الدفع عبر</p>
-          <div class="pay-methods">
-            <div class="pay-method-item">
-              <img src="images/instapay.png" alt="انستا باي" onerror="this.style.display='none'">
-              <span>انستا باي</span>
-            </div>
-            <div class="pay-method-item">
-              <img src="images/orange-cash.png" alt="اورانج كاش" onerror="this.style.display='none'">
-              <span>اورانج كاش</span>
-            </div>
-          </div>
-          <p class="pay-info-num">باستخدام رقم الهاتف الآتي<br>
+          <p class="pay-info-title">ادفعي نص المبلغ لتأكيد الطلب</p>
+          <p class="pay-amount">المطلوب دلوقتي: <strong id="depositAmount"></strong></p>
+          <p class="pay-rest" id="depositRest"></p>
+          <p class="pay-info-num">حولي على الرقم ده<br>
             <span class="pay-num-row">
               <strong>01211523707</strong>
-              <button class="copy-num-btn" onclick="copyPhoneNum()" title="نسخ الرقم">
+              <button type="button" class="copy-num-btn" onclick="copyPhoneNum()" title="نسخ الرقم">
                 <i class="ti ti-copy" aria-hidden="true"></i>
               </button>
             </span>
           </p>
+          <div class="pay-methods">
+            <label class="pay-method-item">
+              <input type="radio" name="payMethod" value="instapay" onchange="checkPayment()">
+              <img src="images/instapay.png" alt="" onerror="this.style.display='none'">
+              <span>انستا باي</span>
+            </label>
+            <label class="pay-method-item">
+              <input type="radio" name="payMethod" value="orange" onchange="checkPayment()">
+              <img src="images/orange-cash.png" alt="" onerror="this.style.display='none'">
+              <span>اورانج كاش</span>
+            </label>
+          </div>
+          <div class="field-group"><label class="field-label" for="pay-sender">الرقم أو الحساب اللي حولتي منه <span class="req">*</span></label>
+            <input class="field-input" id="pay-sender" type="text" maxlength="60" oninput="checkPayment()"></div>
+          <div class="field-group"><label class="field-label" for="pay-receipt">صورة إيصال التحويل (سكرين شوت) <span class="req">*</span></label>
+            <input class="field-input" id="pay-receipt" type="file" accept="image/*" onchange="pickReceipt(this)">
+            <img id="receiptPreview" class="receipt-preview" alt="صورة الإيصال" hidden></div>
         </div>
+        <p class="pay-rest" id="payHint">زرار التأكيد هيتفعل بعد ما تكملي بيانات الدفع</p>
+        <button class="next-btn" id="confirmOrderBtn" onclick="confirmOrder()" disabled>تأكيد الطلب</button>
+        <button class="cancel-btn" onclick="closeCheckout()">إلغاء</button>
       </div>
     </div>
   </div>

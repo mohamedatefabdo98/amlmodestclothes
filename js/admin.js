@@ -187,6 +187,11 @@
           <div>اللون: ${escapeHtml(o.color)}</div>
           <ul>${o.items.map(i => `<li>${escapeHtml(i.name)} × ${Number(i.qty)} — ${Number(i.price) * Number(i.qty)} جنيه<br><small>${escapeHtml(i.size)}</small></li>`).join('')}</ul>
           <strong>الإجمالي: ${Number(o.total)} جنيه</strong>
+          ${o.deposit ? `<div class="adm-pay">
+            <div>العربون المطلوب: <b>${Number(o.deposit)} جنيه</b> (${escapeHtml(o.paymentMethod)})</div>
+            <div>محول من: <bdi>${escapeHtml(o.paidFrom)}</bdi></div>
+            ${/^https:\/\/drive\.google\.com\//.test(o.receiptUrl) ? `<a href="${escapeHtml(o.receiptUrl)}" target="_blank" rel="noopener">${icon('receipt')} عرض إيصال الدفع</a>` : ''}
+          </div>` : '<div class="adm-pay">مفيش إيصال دفع</div>'}
           <div class="adm-status">${Object.entries(ORDER_STATUS).map(([k, v]) => `
             <button type="button" data-id="${escapeHtml(o.orderId)}" data-status="${k}" class="${k === o.status ? 'active' : ''}" ${k === o.status ? 'disabled' : ''}>${v}</button>`).join('')}</div>
         </article>`).join('') || '<p class="adm-hint">مفيش طلبات هنا</p>';
