@@ -1,0 +1,30 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220">
+  <ellipse cx="160" cy="200" rx="145" ry="12" fill="#EFE4D0"/>
+  <path d="M52 92 C60 150 105 120 115 150 M205 90 C240 80 235 130 262 128" fill="none" stroke="#C8923A" stroke-width="2" stroke-dasharray="5 5"/>
+  <g fill="#C8923A">
+    <path d="M52 52c-11 0-19 8-19 18 0 13 19 28 19 28s19-15 19-28c0-10-8-18-19-18z"/>
+    <path d="M262 100c-8 0-13 6-13 13 0 9 13 20 13 20s13-11 13-20c0-7-5-13-13-13z"/>
+  </g>
+  <circle cx="52" cy="70" r="7" fill="#FFFCF7"/><circle cx="262" cy="113" r="5" fill="#FFFCF7"/>
+  <rect x="110" y="10" width="100" height="188" rx="18" fill="#2C1A0E"/>
+  <rect x="116" y="16" width="88" height="176" rx="13" fill="#FFFCF7"/>
+  <rect x="142" y="21" width="36" height="8" rx="4" fill="#2C1A0E"/>
+  <rect x="140" y="42" width="40" height="7" rx="3" fill="#5C3A1E"/>
+  <path d="M133 70v78" stroke="#C8923A" stroke-width="3"/>
+  <g fill="#C8923A"><circle cx="133" cy="70" r="8"/><circle cx="133" cy="96" r="8"/><circle cx="133" cy="122" r="8"/></g>
+  <circle cx="133" cy="148" r="7" fill="#FFFCF7" stroke="#C8923A" stroke-width="3"/>
+  <path d="M129 70l3 3 5-6M129 96l3 3 5-6M129 122l3 3 5-6" fill="none" stroke="#fff" stroke-width="2"/>
+  <g fill="#E3D3BA"><rect x="149" y="66" width="44" height="8" rx="4"/><rect x="149" y="92" width="36" height="8" rx="4"/><rect x="149" y="118" width="42" height="8" rx="4"/><rect x="149" y="144" width="30" height="8" rx="4"/></g>
+  <rect x="130" y="167" width="60" height="14" rx="7" fill="#2C1A0E"/>
+  <g stroke="#5C3A1E" stroke-width="2" stroke-linejoin="round">
+    <path d="M50 150l30-12 34 10-30 14z" fill="#EAD7B4"/>
+    <path d="M50 150v36l34 13v-37z" fill="#D9BC8B"/>
+    <path d="M84 162v37l30-14v-37z" fill="#C9A672"/>
+  </g>
+  <rect x="196" y="142" width="64" height="44" rx="5" fill="#A0724A"/>
+  <path d="M260 154h18l14 17v15h-32z" fill="#5C3A1E"/>
+  <path d="M265 159h11l9 12h-20z" fill="#F7F0E6"/>
+  <text x="228" y="170" font-family="Arial,sans-serif" font-size="17" font-weight="700" text-anchor="middle" fill="#FFFCF7">AML</text>
+  <g fill="#2C1A0E"><circle cx="214" cy="189" r="10"/><circle cx="274" cy="189" r="10"/></g>
+  <g fill="#EFE4D0"><circle cx="214" cy="189" r="4"/><circle cx="274" cy="189" r="4"/></g>
+</svg>
