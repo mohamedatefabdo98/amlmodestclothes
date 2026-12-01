@@ -22,7 +22,10 @@ initPage();
     $('trPrefix').hidden = !phone;
     $('trLabel').textContent = phone ? 'رقم الموبايل' : 'رقم الطلب';
     $('trSub').textContent = 'أدخلي ' + $('trLabel').textContent + ' لمعرفة حالة الطلب';
-    $('trMode').textContent = phone ? 'أو تتبعي برقم الطلب' : 'أو تتبعي برقم الموبايل';
+    [['trByPhone', phone], ['trById', !phone]].forEach(([id, on]) => {
+      $(id).classList.toggle('active', on);
+      $(id).setAttribute('aria-pressed', on);
+    });
     $('trError').textContent = '';
     if (!phone) {
       try { input.value = localStorage.getItem('aml_last_order') || ''; } catch (e) {}
@@ -68,7 +71,8 @@ initPage();
     }
   };
 
-  $('trMode').onclick = () => setMode(!byPhone);
+  $('trByPhone').onclick = () => { if (!byPhone) setMode(true); };
+  $('trById').onclick = () => { if (byPhone) setMode(false); };
 
   function openResult(html) {
     $('trSearch').hidden = true;
