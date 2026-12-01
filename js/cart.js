@@ -192,7 +192,7 @@ function confirmOrder() {
 
 /* ========== ORDERS ========== */
 // Keys and labels match ORDER_STATUSES in Code.gs
-const ORDER_STATUS = { New: 'طلب جديد', Processing: 'قيد التجهيز', Shipped: 'تم الشحن', Delivered: 'تم التسليم', Cancelled: 'ملغي' };
+const ORDER_STATUS = { New: 'طلب جديد', Confirmed: 'تم تأكيد الطلب', Processing: 'قيد التجهيز', Shipped: 'تم الشحن', OutForDelivery: 'خرج للتوصيل', Delivered: 'تم التسليم', Cancelled: 'ملغي' };
 let pendingOrderId = '';   // same id on retry, so an order is never saved twice
 
 // Format required by Code.gs: AML-yyMMdd-HHmmss-XXXXXXXX
@@ -346,43 +346,6 @@ function copyText(text) {
   } else report(fallback());
 }
 
-function openTracking() {
-  let last = '';
-  try { last = localStorage.getItem('aml_last_order') || ''; } catch (e) {}
-  let input = document.getElementById('trackInput');
-  if (!input.value) input.value = last;
-  document.getElementById('trackResult').innerHTML = '';
-  document.getElementById('trackModal').classList.add('open');
-}
-
-async function trackOrder(event) {
-  event.preventDefault();
-  let box = document.getElementById('trackResult');
-  let button = document.getElementById('trackBtn');
-  let id = document.getElementById('trackInput').value.trim().toUpperCase();
-  if (!id) return;
-  button.disabled = true;
-  box.innerHTML = '<p class="modal-sub">جاري البحث...</p>';
-  try {
-    let res;
-    try {
-      res = await (await fetch(API_URL + '?action=trackOrder&orderId=' + encodeURIComponent(id))).json();
-    } catch (e) { throw new Error('تعذر الاتصال، تأكدي من النت وحاولي مرة تانية'); }
-    if (!res.ok || !res.order) throw new Error(res.error || 'تعذر عرض حالة الطلب');
-    let order = res.order;
-    let steps = ['New', 'Processing', 'Shipped', 'Delivered'];
-    let current = steps.indexOf(order.status);
-    box.innerHTML = (current < 0
-      ? `<ol class="track-steps"><li class="current">${escapeHtml(order.statusLabel)}</li></ol>`
-      : `<ol class="track-steps">${steps.map((s, i) => `
-          <li class="${i <= current ? 'done' : ''}${i === current ? ' current' : ''}">${ORDER_STATUS[s]}</li>`).join('')}</ol>`) + `
-      <p class="track-date">تاريخ الطلب: <bdi dir="ltr">${escapeHtml(order.createdAt)}</bdi></p>
-      <p class="track-date">آخر تحديث: <bdi dir="ltr">${escapeHtml(order.updatedAt)}</bdi></p>`;
-  } catch (error) {
-    box.innerHTML = `<p class="field-err show">${escapeHtml(error.message)}</p>`;
-  } finally { button.disabled = false; }
-}
-
 function copyPhoneNum() {
   let num = '01211523707';
   let go = () => {
@@ -494,7 +457,7 @@ function buildNav() {
       <a class="nav-link" href="index.html">المتجر</a>
       <a class="nav-link" href="about.html">من نحن</a>
       <a class="nav-link" href="index.html#social">تواصلي معنا</a>
-      <button class="nav-link" onclick="openTracking()">تتبع طلبك</button>
+      <a class="nav-link" href="order-tracking.html">تتبع طلبك</a>
       <button class="nav-wish" onclick="openWishlist()">
         <i class="ti ti-heart" aria-hidden="true"></i> <span class="wish-label">المفضلة</span> <span class="wish-badge" id="wishCount">0</span>
       </button>
@@ -516,9 +479,9 @@ function buildNav() {
     <a class="mobile-menu-link" href="index.html#social" onclick="closeMobileMenu()">
       تواصلي معنا <i class="ti ti-message-circle" aria-hidden="true"></i>
     </a>
-    <button class="mobile-menu-link" onclick="closeMobileMenu();openTracking()">
+    <a class="mobile-menu-link" href="order-tracking.html" onclick="closeMobileMenu()">
       تتبع طلبك <i class="ti ti-truck-delivery" aria-hidden="true"></i>
-    </button>
+    </a>
     <div class="mobile-menu-divider"></div>
     <div style="padding:8px 16px 2px">
       <div style="display:flex;gap:10px">
@@ -642,20 +605,8 @@ function buildDrawers() {
       <p class="modal-sub">احتفظي برقم الطلب علشان تتابعي حالته</p>
       <div class="order-id" id="doneOrderId" dir="ltr"></div>
       <button class="next-btn" onclick="copyText(document.getElementById('doneOrderId').textContent)"><i class="ti ti-copy" aria-hidden="true"></i> نسخ رقم الطلب</button>
+      <button class="cancel-btn" onclick="location.href='order-tracking.html?id='+encodeURIComponent(document.getElementById('doneOrderId').textContent)"><i class="ti ti-truck-delivery" aria-hidden="true"></i> تتبعي طلبك</button>
       <button class="cancel-btn" onclick="document.getElementById('orderDone').classList.remove('open')">إغلاق</button>
-    </div>
-  </div>
-  <!-- ORDER TRACKING -->
-  <div class="modal-bg" id="trackModal" style="z-index:1500">
-    <div class="modal-box order-box">
-      <p class="modal-title">تتبع طلبك</p>
-      <p class="modal-sub">اكتبي رقم الطلب</p>
-      <form onsubmit="trackOrder(event)">
-        <input class="field-input track-input" id="trackInput" dir="ltr" placeholder="AML-000000-000000-XXXXXXXX" maxlength="40" autocomplete="off">
-        <button class="next-btn" id="trackBtn">عرض حالة الطلب</button>
-      </form>
-      <div id="trackResult" aria-live="polite"></div>
-      <button class="cancel-btn" onclick="document.getElementById('trackModal').classList.remove('open')">إغلاق</button>
     </div>
   </div>
   <!-- COPY PAY TOAST -->
