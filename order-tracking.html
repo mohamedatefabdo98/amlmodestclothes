@@ -10,7 +10,7 @@
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="css/style.css?v=12">
-<link rel="stylesheet" href="css/tracking.css?v=12">
+<link rel="stylesheet" href="css/tracking.css?v=13">
 </head>
 <body>
 
@@ -22,6 +22,10 @@
     <h1 class="tr-title">تتبع طلبك</h1>
     <p class="tr-sub" id="trSub">أدخلي رقم الموبايل لمعرفة حالة الطلب</p>
     <form class="tr-card" id="trForm" novalidate>
+      <div class="tr-tabs" role="group" aria-label="طريقة التتبع">
+        <button type="button" id="trByPhone" class="active" aria-pressed="true"><i class="ti ti-phone" aria-hidden="true"></i> برقم الموبايل</button>
+        <button type="button" id="trById" aria-pressed="false"><i class="ti ti-package" aria-hidden="true"></i> برقم الطلب</button>
+      </div>
       <label class="tr-label" for="trInput"><span id="trLabel">رقم الموبايل</span> <span class="req">*</span></label>
       <div class="tr-field" dir="ltr">
         <span class="tr-prefix" id="trPrefix">🇪🇬 +2</span>
@@ -29,7 +33,6 @@
       </div>
       <p class="tr-error" id="trError" role="alert"></p>
       <button class="tr-btn primary wide" id="trBtn">تتبع الطلب</button>
-      <button type="button" class="tr-link" id="trMode">أو تتبعي برقم الطلب</button>
     </form>
   </section>
   <section id="trResult" aria-live="polite" hidden></section>
@@ -42,6 +45,6 @@
 <script src="js/config.js"></script>
 <script src="js/store.js"></script>
 <script src="js/cart.js?v=12"></script>
-<script src="js/tracking.js?v=12"></script>
+<script src="js/tracking.js?v=13"></script>
 </body>
 </html>
