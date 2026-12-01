@@ -740,3 +740,11 @@ footer{background:#1A0F08;color:rgba(255,255,255,.35);text-align:center;padding:
 @media(min-width:701px) and (max-width:1000px){nav{padding:0 12px}.nav-search{flex:0 1 130px}.nav-links{gap:2px}.nav-links .nav-link,.nav-wish,.nav-cart{padding:8px 7px;font-size:.8rem}.nav-wish .wish-label,.nav-cart .cart-label,.nav-logo-text{display:none}}
 .social-btn img{border-radius:50%;box-shadow:0 0 0 2px rgba(255,255,255,.85)}
 .pay-method-item img{object-fit:contain}
+.pay-amount{font-size:1.05rem;color:var(--espresso);margin-bottom:2px}
+.pay-amount strong{font-size:1.4rem}
+.pay-rest{font-size:.8rem;color:var(--muted);margin-bottom:10px;text-align:center}
+.pay-info-box label.pay-method-item{cursor:pointer;padding:10px;border:2px solid var(--sand2);border-radius:14px;background:white;min-width:120px}
+.pay-info-box label.pay-method-item:has(input:checked){border-color:var(--espresso);background:var(--sand)}
+.pay-info-box .pay-methods{margin-bottom:12px}
+.receipt-preview{max-height:160px;max-width:100%;margin:8px auto 0;border-radius:10px}
+#confirmOrderBtn:disabled{opacity:.45;cursor:not-allowed}

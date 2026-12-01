@@ -115,3 +115,4 @@
 .adm-dates{display:grid;grid-template-columns:1fr 1.4fr 1.2fr;gap:8px;margin-bottom:8px}
 .adm-dates label{font-weight:700;font-size:.85rem;color:var(--espresso)}
 .adm-dates select{padding:8px;margin-top:4px}
+.adm-pay{margin-top:6px;padding:8px 10px;border:1.5px dashed var(--gold);border-radius:10px}
