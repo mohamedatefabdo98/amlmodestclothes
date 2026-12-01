@@ -16,7 +16,9 @@
 .tr-btn.wide{width:100%;padding:13px}
 .tr-btn:disabled{opacity:.55;cursor:wait}
 .tr-link{background:none;border:0;color:var(--latte);font:500 .9rem 'Tajawal',sans-serif;cursor:pointer;padding:8px 0}
-#trForm .tr-link{display:block;margin:6px auto 0;text-decoration:underline}
+.tr-tabs{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:18px}
+.tr-tabs button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:52px;border:2px solid var(--espresso);border-radius:12px;background:white;color:var(--espresso);font:700 1rem 'Tajawal',sans-serif;cursor:pointer}
+.tr-tabs button.active{background:var(--espresso);color:white}
 .tr-back{margin-bottom:8px}
 .tr-h{font-family:'El Messiri',sans-serif;font-size:1.1rem;color:var(--espresso);margin-bottom:14px}
 .tr-row{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;font-family:'Tajawal',sans-serif;cursor:pointer;text-align:right;color:var(--text)}
