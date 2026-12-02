@@ -51,10 +51,10 @@ function renderCart() {
   wrap.innerHTML = cart.map(it => {
     let k = it.key.replace(/'/g, "\\'");
     return `<div class="cart-item">
-      <img src="${it.img}" alt="${it.name}" onerror="this.style.display='none'">
+      <img src="${escapeHtml(it.img)}" alt="${escapeHtml(it.name)}" onerror="this.style.display='none'">
       <div style="flex:1">
-        <p class="cart-item-name">${it.name}</p>
-        <p class="cart-item-size">${it.size}</p>
+        <p class="cart-item-name">${escapeHtml(it.name)}</p>
+        <p class="cart-item-size">${escapeHtml(it.size)}</p>
         <p class="cart-item-price">${it.price * it.qty} جنيه</p>
         <div class="qty-row">
           <button class="q-btn" onclick="changeQty('${k}',-1)">−</button>
@@ -118,9 +118,9 @@ function renderWishlist() {
   if (!wishlist.length) { wrap.innerHTML = '<p class="wish-empty-msg">المفضلة فارغة</p>'; return; }
   wrap.innerHTML = wishlist.map(w => getProductById(w.id) || w).map(p => `
     <div class="wish-item">
-      <img src="${imgUrl(p.imgId,'w120')}" style="${focusStyle(getFocus(p, p.imgId), false)}" alt="${p.name}" onerror="this.style.display='none'">
+      <img src="${imgUrl(p.imgId,'w120')}" style="${focusStyle(getFocus(p, p.imgId), false)}" alt="${escapeHtml(p.name)}" onerror="this.style.display='none'">
       <div style="flex:1">
-        <p class="wish-item-name">${p.name}</p>
+        <p class="wish-item-name">${escapeHtml(p.name)}</p>
         <p class="wish-item-price">${p.price} جنيه</p>
         <button class="wish-item-add" onclick="location.href='detail.html?id=${p.id}'">عرض المنتج</button>
       </div>
@@ -174,7 +174,7 @@ function confirmOrder() {
   let valid = true;
   let fields = [
     {id:'sh-name',    err:'err-name',    ok: v => v.trim().split(/\s+/).length >= 3},
-    {id:'sh-phone1',  err:'err-phone1',  ok: v => /^01[0-2,5]{1}[0-9]{8}$/.test(v.trim())},
+    {id:'sh-phone1',  err:'err-phone1',  ok: v => /^01[0125]\d{8}$/.test(v.trim())},
     {id:'sh-gov',     err:'err-gov',     ok: v => v !== ''},
     {id:'sh-address', err:'err-address', ok: v => v.trim().length >= 5},
     {id:'sh-color',   err:'err-color',   ok: v => v.trim().length >= 2}
@@ -186,6 +186,11 @@ function confirmOrder() {
     document.getElementById(f.err).classList.toggle('show', !ok);
     if (!ok) valid = false;
   });
+  // Optional second phone: checked only when filled
+  let p2 = document.getElementById('sh-phone2');
+  let p2ok = !p2.value.trim() || /^01[0125]\d{8}$/.test(p2.value.trim().replace(/[\s-]/g, ''));
+  p2.classList.toggle('err', !p2ok);
+  if (!p2ok) { showToast('رقم الموبايل 2 غير صحيح'); valid = false; }
   if (!valid || !paymentReady()) return;
   doCheckout();
 }
@@ -387,11 +392,11 @@ function handleSearch(val) {
   } else {
     list.innerHTML = results.map(p => `
       <div class="search-result-item" onclick="location.href='detail.html?id=${p.id}';closeSearch()">
-        <img class="search-result-img" style="${focusStyle(getFocus(p, p.imgId), false)}" src="${imgUrl(p.imgId,'w120')}" alt="${p.name}" onerror="this.style.background='var(--sand2)'">
+        <img class="search-result-img" style="${focusStyle(getFocus(p, p.imgId), false)}" src="${imgUrl(p.imgId,'w120')}" alt="${escapeHtml(p.name)}" onerror="this.style.background='var(--sand2)'">
         <div>
-          <p class="search-result-name">${p.name}</p>
+          <p class="search-result-name">${escapeHtml(p.name)}</p>
           <p class="search-result-price">${p.price} جنيه</p>
-          <p class="search-result-badge">${p.badge}</p>
+          <p class="search-result-badge">${escapeHtml(p.badge)}</p>
         </div>
       </div>`).join('');
   }
