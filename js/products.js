@@ -19,9 +19,26 @@ const PRODUCTS = {
   ]
 };
 
-function imgUrl(id, sz='w600') {
+function driveUrl(id, sz) {
   return 'https://drive.google.com/thumbnail?id=' + id + '&sz=' + sz;
 }
+
+// Images come from Cloudinary (resized and compressed); the id is the same Drive file id
+function imgUrl(id, sz='w600') {
+  if (typeof CLOUD_NAME === 'undefined' || !CLOUD_NAME) return driveUrl(id, sz);
+  return 'https://res.cloudinary.com/' + CLOUD_NAME + '/image/upload/f_auto,q_auto,c_limit,w_' +
+    sz.slice(1) + '/aml/' + id;
+}
+
+// A photo not copied to Cloudinary yet is loaded from Drive instead
+document.addEventListener('error', e => {
+  let img = e.target;
+  if (img.tagName !== 'IMG') return;
+  let m = img.src.match(/^https:\/\/res\.cloudinary\.com\/.*,w_(\d+)\/aml\/([\w-]+)$/);
+  if (!m) return;
+  e.stopPropagation();   // skip the page's own onerror until Drive fails too
+  img.src = driveUrl(m[2], 'w' + m[1]);
+}, true);
 
 function getAllProducts() {
   return [...PRODUCTS.winter, ...PRODUCTS.summer];

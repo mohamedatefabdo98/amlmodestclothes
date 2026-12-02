@@ -383,7 +383,7 @@ function handleSearch(val) {
   let results = getAllProducts().filter(p => p.name.toLowerCase().includes(q) || p.badge.includes(q));
   let list = document.getElementById('searchResults');
   if (!results.length) {
-    list.innerHTML = '<div class="search-no-results">لا توجد نتائج لـ "' + val + '"</div>';
+    list.innerHTML = '<div class="search-no-results">لا توجد نتائج لـ "' + escapeHtml(val) + '"</div>';
   } else {
     list.innerHTML = results.map(p => `
       <div class="search-result-item" onclick="location.href='detail.html?id=${p.id}';closeSearch()">
