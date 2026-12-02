@@ -114,18 +114,18 @@
   <p class="social-title">تواصلي معنا</p>
   <p class="social-sub">نحن هنا لمساعدتك في كل خطوة</p>
   <div class="social-btns">
-    <a class="social-btn ig" href="https://www.instagram.com/byaml_eg?hl=ar" target="_blank">
+    <a class="social-btn ig" href="https://www.instagram.com/byaml_eg?hl=ar" target="_blank" rel="noopener noreferrer">
       <img src="images/instagram.png" alt="" onerror="this.style.display='none'"> انستجرام
     </a>
-    <a class="social-btn fb" href="https://www.facebook.com/profile.php?id=61560907025097" target="_blank">
+    <a class="social-btn fb" href="https://www.facebook.com/profile.php?id=61560907025097" target="_blank" rel="noopener noreferrer">
       <img src="images/facebook.png" alt="" onerror="this.style.display='none'"> فيسبوك
     </a>
-    <a class="social-btn wa" href="https://wa.me/201211523707" target="_blank">
+    <a class="social-btn wa" href="https://wa.me/201211523707" target="_blank" rel="noopener noreferrer">
       <img src="images/whatsapp.png" alt="" onerror="this.style.display='none'"> واتساب
     </a>
   </div>
 </section>
-<footer><p>AML Modest Clothes — جميع الحقوق محفوظة 2025</p><button type="button" class="admin-btn" id="adminBtn">Admin</button></footer>
+<footer><p>AML Modest Clothes — جميع الحقوق محفوظة 2026</p><button type="button" class="admin-btn" id="adminBtn">Admin</button></footer>
 
 <!-- DRAWERS + MODALS + TOASTS (injected by cart.js) -->
 <div id="drawersPlaceholder"></div>
@@ -143,13 +143,13 @@ function makeCard(p) {
   return `<div class="product-card">
     <div class="card-img-wrap">
       <a class="card-link" href="detail.html?id=${p.id}">
-        <img src="${imgUrl(p.imgId, getFocus(p, p.imgId)[2] > 1.4 ? 'w1200' : 'w600')}" style="${focusStyle(getFocus(p, p.imgId))}" alt="${p.name}" loading="lazy" onerror="this.src='https://placehold.co/400x533/EFE4D0/2C1A0E?text=${encodeURIComponent(p.name)}'">
+        <img src="${imgUrl(p.imgId, getFocus(p, p.imgId)[2] > 1.4 ? 'w1200' : 'w600')}" style="${focusStyle(getFocus(p, p.imgId))}" alt="${escapeHtml(p.name)}" loading="lazy" onerror="this.src='https://placehold.co/400x533/EFE4D0/2C1A0E?text=${encodeURIComponent(p.name)}'">
       </a>
       <span class="card-badge">${p.badge}</span>
       <button class="wishlist-btn${inWish?' saved':''}" onclick="toggleWish(event,'${p.id}')" title="أضيفي للمفضلة"><i class="ti ti-heart"></i></button>
     </div>
     <div class="card-body">
-      <p class="card-name"><a href="detail.html?id=${p.id}">${p.name}</a></p>
+      <p class="card-name"><a href="detail.html?id=${p.id}">${escapeHtml(p.name)}</a></p>
       <div class="card-footer">
         <span class="card-price">${p.price} جنيه</span>
         <a class="card-action" href="detail.html?id=${p.id}">التفاصيل</a>
