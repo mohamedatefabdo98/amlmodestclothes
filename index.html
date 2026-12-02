@@ -5,10 +5,11 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AML Modest Clothes — المتجر</title>
 <link rel="icon" type="image/png" href="images/logo.png">
+<link rel="preconnect" href="https://res.cloudinary.com">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=El+Messiri:wght@400;600;700&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.31.0/dist/tabler-icons.min.css">
 <link rel="stylesheet" href="css/style.css?v=12">
 <link rel="stylesheet" href="css/admin.css?v=12">
 </head>
@@ -20,7 +21,7 @@
 <!-- HERO -->
 <section class="hero">
   <div class="hero-img-col">
-    <img src="https://drive.google.com/thumbnail?id=11CrJaviSNxCNMmnLEE3vCiyuD4lLyfag&sz=w800" alt="AML Modest Clothes" onerror="this.style.background='var(--sand2)'">
+    <img data-img="11CrJaviSNxCNMmnLEE3vCiyuD4lLyfag" data-size="w800" alt="AML Modest Clothes" onerror="this.style.background='var(--sand2)'">
   </div>
   <div class="hero-content">
     <h1 class="hero-title">نصنع لكِ <em>أناقة</em> واسعة<br>تشبه هدوء روحك</h1>
@@ -53,7 +54,7 @@
   </div>
   <div class="featured-grid">
     <div class="feat-card" onclick="switchTabByName('winter');document.getElementById('shop').scrollIntoView({behavior:'smooth'})">
-      <img src="https://drive.google.com/thumbnail?id=1vH5SVULDotju5XexBLr1A1ESpJ0pgKWu&sz=w800" alt="شتوي" onerror="this.style.background='var(--sand2)'">
+      <img data-img="1vH5SVULDotju5XexBLr1A1ESpJ0pgKWu" data-size="w800" alt="شتوي" onerror="this.style.background='var(--sand2)'">
       <div class="feat-card-overlay"></div>
       <div class="feat-card-body">
         <p class="feat-card-sub">مجموعة</p>
@@ -62,7 +63,7 @@
       </div>
     </div>
     <div class="feat-card" onclick="switchTabByName('summer');document.getElementById('shop').scrollIntoView({behavior:'smooth'})">
-      <img src="https://drive.google.com/thumbnail?id=1QZsH5VnCrgvG106EZxwVhA2Sk4GN1_Oq&sz=w800" alt="صيفي" onerror="this.style.background='var(--sand2)'">
+      <img data-img="1QZsH5VnCrgvG106EZxwVhA2Sk4GN1_Oq" data-size="w800" alt="صيفي" onerror="this.style.background='var(--sand2)'">
       <div class="feat-card-overlay"></div>
       <div class="feat-card-body">
         <p class="feat-card-sub">مجموعة</p>
@@ -129,10 +130,11 @@
 <!-- DRAWERS + MODALS + TOASTS (injected by cart.js) -->
 <div id="drawersPlaceholder"></div>
 
-<script src="js/products.js"></script>
-<script src="js/config.js"></script>
+<script src="js/products.js?v=14"></script>
+<script src="js/config.js?v=14"></script>
 <script src="js/store.js"></script>
-<script src="js/cart.js?v=12"></script>
+<script>document.querySelectorAll('img[data-img]').forEach(i => i.src = imgUrl(i.dataset.img, i.dataset.size));</script>
+<script src="js/cart.js?v=14"></script>
 <script>
 initPage();
 
