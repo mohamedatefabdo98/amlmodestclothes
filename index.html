@@ -164,8 +164,19 @@ document.getElementById('grid-summer').innerHTML = PRODUCTS.summer.map(makeCard)
 const mixed = [PRODUCTS.winter[0], PRODUCTS.winter[1], PRODUCTS.summer[0], PRODUCTS.summer[1], PRODUCTS.summer[2]].filter(Boolean);
 document.getElementById('grid-mixed').innerHTML = mixed.map(makeCard).join('');
 }
-renderShop();
-syncProducts(() => { renderShop(); renderWishlist(); });
+// First visit (nothing saved yet): wait for the saved models instead of showing the built-in list and then swapping it
+const waiting = !!API_URL && readCache() === '[]';
+if (waiting) {
+  ['winter', 'summer', 'mixed'].forEach(s => document.getElementById('grid-' + s).innerHTML =
+    '<p style="grid-column:1/-1;text-align:center;padding:40px 0;color:var(--muted)">جاري تحميل الموديلات...</p>');
+  let shown = false;
+  let show = () => { if (shown) return; shown = true; renderShop(); renderWishlist(); };
+  syncProducts().then(show);
+  setTimeout(show, 8000);   // slow connection: show what we have
+} else {
+  renderShop();
+  syncProducts(() => { renderShop(); renderWishlist(); });
+}
 
 function switchTab(id, btn) {
   document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));

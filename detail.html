@@ -93,9 +93,11 @@ function showProduct() {
 }
 
 // A newly added model may not be cached yet, so wait for the sync before redirecting
-const found = showProduct();
+// First visit (nothing saved yet): wait for the saved models so the page doesn't show one photo and then swap it
+const waiting = !!API_URL && readCache() === '[]';
+if (!waiting) showProduct();
 syncProducts(() => { showProduct(); renderWishlist(); }).then(() => {
-  if (!found && !curP) location.href = 'index.html';
+  if (!curP && !showProduct()) location.href = 'index.html';
 });
 
 function selectSize(btn, label) {
