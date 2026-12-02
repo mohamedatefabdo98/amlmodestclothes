@@ -740,14 +740,15 @@ footer{background:#1A0F08;color:rgba(255,255,255,.35);text-align:center;padding:
 .receipt-preview{max-height:160px;max-width:100%;margin:8px auto 0;border-radius:10px}
 #confirmOrderBtn:disabled{opacity:.45;cursor:not-allowed}
 
-/* ===== Scrollbars (same warm look as the site) ===== */
-.modal-box,.cart-items-wrap,.wish-items-wrap{scrollbar-width:thin;scrollbar-color:var(--gold-light) transparent}
-@supports not (scrollbar-color:auto){
-  .modal-box::-webkit-scrollbar,.cart-items-wrap::-webkit-scrollbar,.wish-items-wrap::-webkit-scrollbar{width:8px}
-  .modal-box::-webkit-scrollbar-track,.cart-items-wrap::-webkit-scrollbar-track,.wish-items-wrap::-webkit-scrollbar-track{background:transparent;margin:14px 0}
-  .modal-box::-webkit-scrollbar-thumb,.cart-items-wrap::-webkit-scrollbar-thumb,.wish-items-wrap::-webkit-scrollbar-thumb{background:var(--gold-light);border-radius:8px}
-  .modal-box::-webkit-scrollbar-thumb:hover,.cart-items-wrap::-webkit-scrollbar-thumb:hover,.wish-items-wrap::-webkit-scrollbar-thumb:hover{background:var(--gold)}
-  .modal-box::-webkit-scrollbar-button,.cart-items-wrap::-webkit-scrollbar-button,.wish-items-wrap::-webkit-scrollbar-button{display:none}
+/* ===== Scrollbars (brown, lighter on hover) ===== */
+.modal-box::-webkit-scrollbar,.cart-items-wrap::-webkit-scrollbar,.wish-items-wrap::-webkit-scrollbar{width:10px}
+.modal-box::-webkit-scrollbar-track,.cart-items-wrap::-webkit-scrollbar-track,.wish-items-wrap::-webkit-scrollbar-track{background:transparent;margin:16px 0}
+.modal-box::-webkit-scrollbar-thumb,.cart-items-wrap::-webkit-scrollbar-thumb,.wish-items-wrap::-webkit-scrollbar-thumb{background:var(--coffee);border-radius:10px;border:2px solid var(--cream);transition:background .2s}
+.modal-box::-webkit-scrollbar-thumb:hover,.cart-items-wrap::-webkit-scrollbar-thumb:hover,.wish-items-wrap::-webkit-scrollbar-thumb:hover{background:var(--latte)}
+.modal-box::-webkit-scrollbar-button,.cart-items-wrap::-webkit-scrollbar-button,.wish-items-wrap::-webkit-scrollbar-button{display:none;width:0;height:0}
+/* Firefox has no hover colour for scrollbars, so it gets the plain brown one */
+@supports (-moz-appearance:none){
+  .modal-box,.cart-items-wrap,.wish-items-wrap{scrollbar-width:thin;scrollbar-color:var(--coffee) transparent}
 }
 
 /* ===== File upload field (receipt screenshot) ===== */
