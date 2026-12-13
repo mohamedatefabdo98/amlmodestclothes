@@ -1,0 +1,60 @@
+/* AML glass theme: loaded after all other CSS. Delete its <link> to restore the old look. */
+:root{
+  --g-bg:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.12));
+  --g-line:rgba(160,114,74,.28);
+  --g-shadow:inset 0 1px 0 rgba(255,255,255,.9),0 6px 20px rgba(44,26,14,.10);
+  --g-blur:blur(14px) saturate(160%);
+}
+
+/* Buttons: clear glass, no color fill */
+button:not(.nav-search-clear,.rm-btn,.wish-rm,.back-btn),
+a.btn-outline,.card-action,.social-btn,a.tr-btn,label.adm-btn,.ig-go-btn,.platform-btn,
+.field-input[type="file"]::file-selector-button{
+  background:var(--g-bg)!important;
+  color:var(--espresso)!important;
+  border:1px solid var(--g-line)!important;
+  box-shadow:var(--g-shadow)!important;
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+}
+button:hover,a.btn-outline:hover,.card-action:hover,.social-btn:hover,a.tr-btn:hover,label.adm-btn:hover{
+  border-color:var(--gold)!important;
+}
+button:focus-visible,a:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+
+/* Selected state: gold rim instead of a fill */
+.tab-btn.active,.size-btn.selected,.adm-seg button.active,.adm-seg input:checked+span,
+.adm-chips button.active,.adm-status button.active,.tr-tabs button.active{
+  border:2px solid var(--gold)!important;
+  box-shadow:inset 0 0 14px rgba(200,146,58,.22),var(--g-shadow)!important;
+  color:var(--espresso)!important;
+}
+.size-btn .size-tag,.size-btn.selected .size-tag{background:transparent!important;color:var(--espresso)!important}
+.wishlist-btn.saved{color:#c0392b!important}
+.adm-btn.danger,.cancel-btn:hover{color:#b03022!important}
+
+/* Buttons sitting on dark areas or photos */
+.social-section .social-btn,footer .admin-btn,.feat-card-btn{
+  background:linear-gradient(135deg,rgba(255,255,255,.20),rgba(255,255,255,.04))!important;
+  color:#FFFCF7!important;
+  border-color:rgba(255,255,255,.38)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 6px 20px rgba(0,0,0,.2)!important;
+}
+
+/* Panels and cards */
+nav,.mobile-menu,.tabs{
+  background:rgba(255,252,247,.55)!important;
+  -webkit-backdrop-filter:var(--g-blur);backdrop-filter:var(--g-blur);
+}
+.product-card,.tr-card,.tr-box,.adm-card,.adm-box,.adm-order,.cart-item,.wish-item,
+.pay-info-box,.colors-note,.order-id{
+  background:var(--g-bg)!important;
+  border:1px solid var(--g-line)!important;
+  box-shadow:var(--g-shadow)!important;
+}
+.cart-drawer,.wish-drawer,.modal-box,.success-card,.search-dropdown,.adm-panel{
+  background:rgba(255,252,247,.78)!important;
+  border:1px solid rgba(255,255,255,.7)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(160%);backdrop-filter:blur(24px) saturate(160%);
+}
+.cart-foot{background:transparent!important}
+.field-input,.adm-input,.nav-search{background:rgba(255,255,255,.45)!important}
